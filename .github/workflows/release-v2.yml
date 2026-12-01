@@ -74,8 +74,7 @@ jobs:
           # 22.04: старіший glibc (2.35) - nx запускається і на не найновіших дистрибутивах
           - { os: ubuntu-22.04, rid: linux-x64, tools: linux }
           - { os: windows-latest, rid: win-x64, tools: win }
-          - { os: macos-latest, rid: osx-arm64, tools: '' }
-          - { os: macos-latest, rid: osx-x64, tools: '', arch: x86_64 }
+          # macOS - необов'язкові (job build-mac нижче): раннери arm64 у GitHub бувають недоступні
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -144,9 +143,91 @@ jobs:
           name: nx-${{ matrix.rid }}
           path: dist/nx-${{ matrix.rid }}.*
 
+  # macOS: лише nx (nxc не пише Mach-O). Не блокує реліз - архіви додаються, якщо раннер дістався.
+  build-mac:
+    needs: tools
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # 22.04: старіший glibc (2.35) - nx запускається і на не найновіших дистрибутивах
+          - { os: macos-latest, rid: osx-arm64, tools: '' }
+          # Intel-раннер: x64 збирається й перевіряється рідно
+          - { os: macos-15-intel, rid: osx-x64, tools: '' }
+    runs-on: ${{ matrix.os }}
+    continue-on-error: true
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: NyxilumNode
+      - uses: actions/checkout@v4
+        with:
+          repository: Faneraiy14/NyxilumLang
+          ref: ${{ needs.tools.outputs.lang_sha }}
+          path: NyxilumLang
+      - uses: actions/download-artifact@v4
+        with:
+          name: tools
+          path: tools-out
+
+      - name: Зібрати nx (nxhost)
+        working-directory: NyxilumLang/nxhost
+        run: |
+          extra=()
+          # Windows: статичний CRT (/MT) - щоб не вимагати Visual C++ Redistributable
+          [ "${{ matrix.rid }}" = win-x64 ] && extra+=(-DCMAKE_POLICY_DEFAULT_CMP0091=NEW -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded)
+          [ -n "${{ matrix.arch }}" ] && extra+=(-DCMAKE_OSX_ARCHITECTURES=${{ matrix.arch }})
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DNX_VERSION=${{ needs.tools.outputs.version }} "${extra[@]}"
+          cmake --build build --config Release
+          if [ -f build/Release/nx-next.exe ]; then echo "NXBIN=$PWD/build/Release/nx-next.exe" >> "$GITHUB_ENV"
+          else echo "NXBIN=$PWD/build/nx-next" >> "$GITHUB_ENV"; fi
+
+      - name: Архів
+        run: |
+          t=""; [ -n "${{ matrix.tools }}" ] && t="$PWD/tools-out/${{ matrix.tools }}"
+          mkdir -p dist
+          bash NyxilumNode/installer/package-nx.sh ${{ matrix.rid }} "$NXBIN" "$t" "$PWD/NyxilumLang" "$PWD/NyxilumNode" "$PWD/dist"
+
+      # перевірка саме того, що піде в архів (osx-x64 на arm64-раннері - через Rosetta, якщо є)
+      - name: Перевірка архіву
+        working-directory: dist/nx-${{ matrix.rid }}
+        run: |
+          nx=./nx; [ -f nx.exe ] && nx=./nx.exe
+          if [ "${{ matrix.arch }}" = x86_64 ] && ! arch -x86_64 /usr/bin/true 2>/dev/null; then
+            file "$nx"; echo "Rosetta нема - запуск x86_64 пропущено"; exit 0
+          fi
+          v=$("$nx" --version | tr -d '\r'); echo "$v"
+          [ "$v" = "Nx v${{ needs.tools.outputs.version }} (nyxvm)" ]
+          mkdir -p /tmp/smoke && cd /tmp/smoke
+          printf 'import "strings"\nfunc main() {\n    print("привіт, " + capitalize("nx"))\n}\nmain()\n' > h.nx
+          out=$("$OLDPWD/$nx" h.nx | tr -d '\r'); echo "$out"; [ "$out" = "привіт, Nx" ]
+          # нативна програма (системний діалект: лише оголошення, main - сама; бібліотека - lib/sys/)
+          printf 'import "sys/std"\nfunc main() {\n    print("привіт, нативно")\n}\n' > n.nx
+          case "${{ matrix.rid }}" in
+            linux-x64)
+              [ "$("$OLDPWD/$nx" check h.nx)" = OK ]
+              "$OLDPWD/$nx" format h.nx > /dev/null
+              "$OLDPWD/$nx" lint h.nx > /dev/null
+              "$OLDPWD/$nx" compile-native n.nx -o n && [ "$(./n)" = "привіт, нативно" ] ;;
+            win-x64)
+              [ "$("$OLDPWD/$nx" check h.nx | tr -d '\r')" = OK ]
+              "$OLDPWD/$nx" compile-native n.nx -o n.exe && [ "$(./n.exe | tr -d '\r')" = "привіт, нативно" ] ;;
+          esac
+          echo "архів ${{ matrix.rid }} - OK"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nx-${{ matrix.rid }}
+          path: dist/nx-${{ matrix.rid }}.*
+
   release:
-    if: github.event_name == 'push'
-    needs: [tools, build]
+    # macOS не обов'язковий: реліз іде, коли tools і build (Linux, Windows) успішні
+    if: always() && github.event_name == 'push' && needs.tools.result == 'success' && needs.build.result == 'success'
+    needs: [tools, build, build-mac]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
