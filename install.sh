@@ -31,7 +31,8 @@ if [ "${1:-}" = "--beta" ]; then
     [ -n "$tags" ] || { echo "Релізів нового nx (v2) ще нема." >&2; exit 1; }
     tag=""
     for t in $tags; do
-        if curl -fsIL -o /dev/null "https://github.com/$repo/releases/download/$t/nx-$rid.tar.gz"; then tag="$t"; break; fi
+        # GET одного байта, а не HEAD: підписані адреси сховища GitHub можуть не відповідати на HEAD
+        if curl -fsL -r 0-0 -o /dev/null "https://github.com/$repo/releases/download/$t/nx-$rid.tar.gz"; then tag="$t"; break; fi
     done
     [ -n "$tag" ] || { echo "У релізах нового nx (v2) нема архіву для $rid." >&2; exit 1; }
     dest="$HOME/.nyx2"
