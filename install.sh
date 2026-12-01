@@ -25,16 +25,26 @@ case "$(uname -s)-$(uname -m)" in
 esac
 
 if [ "${1:-}" = "--beta" ]; then
-    # найновіший реліз гілки 2.x (API віддає релізи від нових до старих; бети - теж)
-    tag=$(curl -fsSL "https://api.github.com/repos/$repo/releases?per_page=50" \
-        | sed -n 's/.*"tag_name": *"\(v2\.[^"]*\)".*/\1/p' | head -1)
-    [ -n "$tag" ] || { echo "Релізів нового nx (v2) ще нема." >&2; exit 1; }
+    # найновіший реліз гілки 2.x, у якому Є архів для цієї платформи (API - від нових до старих)
+    tags=$(curl -fsSL "https://api.github.com/repos/$repo/releases?per_page=50" \
+        | sed -n 's/.*"tag_name": *"\(v2\.[^"]*\)".*/\1/p')
+    [ -n "$tags" ] || { echo "Релізів нового nx (v2) ще нема." >&2; exit 1; }
+    tag=""
+    for t in $tags; do
+        if curl -fsIL -o /dev/null "https://github.com/$repo/releases/download/$t/nx-$rid.tar.gz"; then tag="$t"; break; fi
+    done
+    [ -n "$tag" ] || { echo "У релізах нового nx (v2) нема архіву для $rid." >&2; exit 1; }
     dest="$HOME/.nyx2"
     url="https://github.com/$repo/releases/download/$tag/nx-$rid.tar.gz"
     tmp="$(mktemp -d)"
     trap 'rm -rf "$tmp"' EXIT
     echo "Завантажую $url ..."
     curl -fL --progress-bar "$url" -o "$tmp/nx.tar.gz"
+    curl -fsSL "$url.sha256" -o "$tmp/nx.sha256"
+    want=$(cut -d' ' -f1 < "$tmp/nx.sha256")
+    if command -v sha256sum >/dev/null 2>&1; then got=$(sha256sum "$tmp/nx.tar.gz" | cut -d' ' -f1)
+    else got=$(shasum -a 256 "$tmp/nx.tar.gz" | cut -d' ' -f1); fi
+    [ -n "$want" ] && [ "$got" = "$want" ] || { echo "Контрольна сума архіву не збігається - нічого не встановлено." >&2; exit 1; }
     mkdir -p "$tmp/new"
     tar -xzf "$tmp/nx.tar.gz" -C "$tmp/new"
     mkdir -p "$dest"

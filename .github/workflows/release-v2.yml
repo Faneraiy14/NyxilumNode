@@ -31,7 +31,8 @@ permissions:
   contents: write
 
 env:
-  LANG_REF: ${{ github.event.inputs.lang_ref || 'main' }}
+  # тег v2.* -> той самий тег у NyxilumLang (збірка відтворювана); вручну - вказана гілка/тег
+  LANG_REF: ${{ github.event_name == 'push' && github.ref_name || github.event.inputs.lang_ref || 'main' }}
 
 jobs:
   # інструменти (nxfmt, nxlint, nxcheck, nxpkg, nxrepl, nxc) - ELF і PE з одного Linux-nxc
@@ -43,9 +44,13 @@ jobs:
     steps:
       - name: Версія
         id: v
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
         run: |
-          if [ "${{ github.event_name }}" = push ]; then echo "number=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
-          else echo "number=${{ github.event.inputs.version }}" >> "$GITHUB_OUTPUT"; fi
+          if [ "$GITHUB_EVENT_NAME" = push ]; then v="${GITHUB_REF_NAME#v}"; else v="$INPUT_VERSION"; fi
+          # лише символи версії - значення йде в cmake і в перевірку --version
+          case "$v" in *[!0-9A-Za-z.-]*|'') echo "незрозуміла версія: $v"; exit 1 ;; esac
+          echo "number=$v" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with:
           repository: Faneraiy14/NyxilumLang
@@ -143,9 +148,12 @@ jobs:
           name: nx-${{ matrix.rid }}
           path: dist/nx-${{ matrix.rid }}.*
 
-  # macOS: лише nx (nxc не пише Mach-O). Не блокує реліз - архіви додаються, якщо раннер дістався.
+  # macOS: лише nx (nxc не пише Mach-O). Іде ПІСЛЯ релізу й дозавантажує свої архіви: раннер, якого
+  # GitHub не видав («capacity constraints»), інакше тримав би реліз у черзі до 24 год.
   build-mac:
-    needs: tools
+    needs: [tools, release]
+    # вручну (суха збірка) - одразу після tools; на тегу - лише коли реліз справді створено
+    if: always() && needs.tools.result == 'success' && (github.event_name != 'push' || needs.release.result == 'success')
     strategy:
       fail-fast: false
       matrix:
@@ -223,11 +231,16 @@ jobs:
         with:
           name: nx-${{ matrix.rid }}
           path: dist/nx-${{ matrix.rid }}.*
+      - name: Дозавантажити в реліз
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" dist/nx-${{ matrix.rid }}.* --clobber --repo "$GITHUB_REPOSITORY"
 
   release:
-    # macOS не обов'язковий: реліз іде, коли tools і build (Linux, Windows) успішні
-    if: always() && github.event_name == 'push' && needs.tools.result == 'success' && needs.build.result == 'success'
-    needs: [tools, build, build-mac]
+    # Linux і Windows - обов'язкові; macOS дозавантажує build-mac після цього job
+    if: github.event_name == 'push'
+    needs: [tools, build]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
