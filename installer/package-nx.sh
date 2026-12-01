@@ -14,6 +14,8 @@ dir="$out/nx-$rid"
 rm -rf "$dir"; mkdir -p "$dir/tools"
 if [ -n "$win" ]; then cp "$bin" "$dir/nx.exe"; else cp "$bin" "$dir/nx"; chmod +x "$dir/nx"; fi
 if [ -n "$tools" ]; then cp -R "$tools"/. "$dir/tools/"; fi
+# артефакти GitHub Actions не зберігають біт виконуваності - інструменти (nxc, nxfmt...) повертаємо
+if [ -z "$win" ]; then find "$dir/tools" -maxdepth 1 -type f ! -name '*.nx' -exec chmod +x {} +; fi
 cp "$lang/tools/update-self.nx" "$dir/tools/"
 cp -R "$lang/lib" "$dir/lib"
 cp "$node/README.md" "$node/README.uk.md" "$node/GUIDE.md" "$node/GUIDE.uk.md" "$node/LICENSE" "$dir/"
@@ -21,7 +23,10 @@ if [ -n "$win" ]; then cp "$node/install-nx.ps1" "$dir/"; else cp "$node/install
 if [ -n "$win" ]; then
     # zip без зовнішніх програм: на windows-latest є pwsh (Compress-Archive), локально - python3/zip
     if command -v pwsh >/dev/null 2>&1; then
-        pwsh -NoProfile -Command "Compress-Archive -Path '$dir/*' -DestinationPath '$out/nx-$rid.zip' -Force"
+        # Git Bash на Windows: шляхи /d/a/... pwsh не розуміє - переводимо в D:\a\...
+        wd="$dir"; wo="$out"
+        if command -v cygpath >/dev/null 2>&1; then wd=$(cygpath -w "$dir"); wo=$(cygpath -w "$out"); fi
+        pwsh -NoProfile -Command "Compress-Archive -Path '$wd\*' -DestinationPath '$wo\nx-$rid.zip' -Force"
     else
         (cd "$dir" && zip -qr "$out/nx-$rid.zip" .)
     fi

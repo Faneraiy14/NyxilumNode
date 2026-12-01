@@ -48,6 +48,22 @@ nx --version
 **Updating:** `nx update-self` (or `nx update-self --check` to only check).
 For `.deb`/`.pkg`, install the new package.
 
+### New nx (v2, beta)
+
+The second generation of `nx`, rewritten without .NET: a virtual machine in C plus tools (format,
+lint, check, REPL, package manager, native compiler) written in NyxilumLang itself. Smaller
+(~1 MB archive instead of tens of MB) and faster to start. It is a **beta** for now
+([Releases](../../releases), `v2.*` versions are marked "Pre-release"); the regular release stays
+v1.x because **Nx IDE and graphics (`gui*`, `surface*`, `pty*`) only exist there for now**.
+
+- Linux / macOS: `curl -fsSL https://raw.githubusercontent.com/Faneraiy14/NyxilumNode/main/install.sh | bash -s -- --beta`
+  (installed separately into `~/.nyx2`; to go back, run the same command without `--beta`).
+- Manually: `nx-linux-x64.tar.gz`, `nx-win-x64.zip`, `nx-osx-arm64.tar.gz` / `nx-osx-x64.tar.gz` —
+  unpack and run `install-nx.sh` / `install-nx.ps1`.
+- Updating: `nx update-self` (picks the newest `v2.*`, betas included).
+- Not everything yet: on Windows there are `nx check` and `nx compile-native`, but not yet
+  `format`/`lint`/REPL/`install`; on macOS only running programs (`nx file.nx`).
+
 ## Commands
 
 | Command | What it does |

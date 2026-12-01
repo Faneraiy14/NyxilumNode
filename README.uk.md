@@ -48,6 +48,22 @@ nx --version
 **Оновлення:** `nx update-self` (або `nx update-self --check`, щоб лише перевірити).
 Для `.deb`/`.pkg` став новий пакет.
 
+### Новий nx (v2, бета)
+
+Друге покоління `nx` — переписане без .NET: віртуальна машина на C і інструменти (format, lint,
+check, REPL, менеджер бібліотек, компілятор у нативні програми), написані на самій NyxilumLang.
+Менший (архів ~1 МБ замість десятків), швидше стартує. Поки це **бета** (сторінка
+[Releases](../../releases), версії `v2.*` — «Pre-release»); звичайний реліз лишається v1.x, бо
+**Nx IDE і графіка (`gui*`, `surface*`, `pty*`) поки є лише там**.
+
+- Linux / macOS: `curl -fsSL https://raw.githubusercontent.com/Faneraiy14/NyxilumNode/main/install.sh | bash -s -- --beta`
+  (ставиться окремо в `~/.nyx2`; повернутись — та сама команда без `--beta`).
+- Вручну: архів `nx-linux-x64.tar.gz`, `nx-win-x64.zip`, `nx-osx-arm64.tar.gz` / `nx-osx-x64.tar.gz` —
+  розпакуй і запусти `install-nx.sh` / `install-nx.ps1`.
+- Оновлення: `nx update-self` (бере найновіший `v2.*`, бети теж).
+- Що поки не все: на Windows є `nx check` і `nx compile-native`, а `format`/`lint`/REPL/`install` —
+  ще ні; на macOS — лише запуск програм (`nx файл.nx`).
+
 ## Команди
 
 | Команда | Що робить |
