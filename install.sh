@@ -6,6 +6,11 @@
 # Без sudo: усе в ~/.nyx, команда nx - у ~/.local/bin, на Linux - ярлик
 # «Nx IDE» у меню й на робочому столі. Повторний запуск = оновлення
 # (або nx update-self).
+#
+# Новий nx (v2, без .NET, бета) - з прапорцем --beta:
+#   curl -fsSL https://raw.githubusercontent.com/Faneraiy14/NyxilumNode/main/install.sh | bash -s -- --beta
+# Ставиться окремо в ~/.nyx2 (старий nx на C# у ~/.nyx не чіпається), команда nx
+# дивиться на новий; назад - цей самий скрипт без --beta. Nx IDE є лише в старому nx.
 set -euo pipefail
 
 repo="Faneraiy14/NyxilumNode"
@@ -18,6 +23,35 @@ case "$(uname -s)-$(uname -m)" in
     Darwin-arm64) rid="osx-arm64" ;;
     *) echo "Для $(uname -s) $(uname -m) готової збірки нема (є Linux x64, macOS x64/arm64)." >&2; exit 1 ;;
 esac
+
+if [ "${1:-}" = "--beta" ]; then
+    # найновіший реліз гілки 2.x (API віддає релізи від нових до старих; бети - теж)
+    tag=$(curl -fsSL "https://api.github.com/repos/$repo/releases?per_page=50" \
+        | sed -n 's/.*"tag_name": *"\(v2\.[^"]*\)".*/\1/p' | head -1)
+    [ -n "$tag" ] || { echo "Релізів нового nx (v2) ще нема." >&2; exit 1; }
+    dest="$HOME/.nyx2"
+    url="https://github.com/$repo/releases/download/$tag/nx-$rid.tar.gz"
+    tmp="$(mktemp -d)"
+    trap 'rm -rf "$tmp"' EXIT
+    echo "Завантажую $url ..."
+    curl -fL --progress-bar "$url" -o "$tmp/nx.tar.gz"
+    mkdir -p "$tmp/new"
+    tar -xzf "$tmp/nx.tar.gz" -C "$tmp/new"
+    mkdir -p "$dest"
+    rm -rf "$dest/lib" "$dest/tools"
+    cp -R "$tmp/new"/. "$dest/"
+    chmod +x "$dest/nx"
+    mkdir -p "$bin"
+    ln -sf "$dest/nx" "$bin/nx"
+    echo
+    echo "Готово: $("$dest/nx" --version) у $dest"
+    echo "Оновлення: nx update-self. Повернутись до старого nx (з Nx IDE): цей скрипт без --beta."
+    case ":$PATH:" in
+        *":$bin:"*) ;;
+        *) echo "Додай $bin у PATH (або відкрий новий термінал)." ;;
+    esac
+    exit 0
+fi
 
 url="https://github.com/$repo/releases/latest/download/Nx-$rid.tar.gz"
 tmp="$(mktemp -d)"

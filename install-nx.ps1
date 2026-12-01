@@ -26,7 +26,9 @@ $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 # Спершу шукаємо вже готовий .exe поруч зі скриптом (так буде на чужому ПК,
 # що скачав реліз) або в build-теці (так буде в клоні репозиторію розробника).
 $candidates = @(
-    (Join-Path $scriptDir "Nx.exe"),
+    # nx.exe - новий nx (v2+, без .NET), Nx.exe - старий на C# (v1.x); на Windows імена
+    # нечутливі до регістру, тож це один і той самий пошук
+    (Join-Path $scriptDir "nx.exe"),
     (Join-Path $scriptDir "src\NyxilumLang\bin\Release\net10.0-windows\win-x64\publish\Nx.exe"),
     (Join-Path $scriptDir "src\NyxilumLang\bin\Debug\net10.0-windows\Nx.exe")
 )

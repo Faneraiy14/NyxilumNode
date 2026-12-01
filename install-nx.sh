@@ -5,8 +5,8 @@
 # Запуск (з розпакованого архіву релізу, поруч із бінарником Nx):
 #     bash install-nx.sh
 #
-# Без GUI/графіки — Windows Forms працює лише на Windows. Решта мови
-# (компілятор, VM, майже вся стандартна бібліотека) працює однаково.
+# Підходить для обох поколінь: новий nx (v2+, файл "nx", без .NET) і
+# старий на C# (v1.x, файл "Nx").
 # ============================================================
 set -euo pipefail
 
@@ -15,6 +15,7 @@ script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # Спершу шукаємо готовий бінарник поруч зі скриптом (реліз), потім
 # у build-теці (клон репозиторію розробника).
 candidates=(
+    "$script_dir/nx"
     "$script_dir/Nx"
     "$script_dir/src/NyxilumLang/bin/Release/net10.0/linux-x64/publish/Nx"
     "$script_dir/src/NyxilumLang/bin/Release/net10.0/osx-x64/publish/Nx"
@@ -70,6 +71,3 @@ echo "Готово."
 echo "Відкрий НОВИЙ термінал (або виконай 'source ~/.bashrc' чи 'source ~/.zshrc') і спробуй:"
 echo ""
 echo "    nx --version"
-echo ""
-echo "GUI (guiWindow тощо) і графіка (createCanvas тощо) недоступні поза"
-echo "Windows — Windows Forms там не працює. Решта мови працює як завжди."
