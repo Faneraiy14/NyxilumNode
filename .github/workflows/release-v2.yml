@@ -1,7 +1,10 @@
 name: Release v2 (новий nx, без .NET)
 
-# H8 крок 12 (NyxilumLang/H8_AUDIT.md). Новий nx = nxhost (C) на nyxvm + інструменти, зібрані
-# власним компілятором nxc з насіння - ні dotnet publish, ні .NET на машині користувача.
+# H8 крок 12 (NyxilumLang/H8_AUDIT.md). Новий nx + інструменти, зібрані власним компілятором nxc
+# з насіння - ні dotnet publish, ні .NET на машині користувача.
+# Етап 2 крок 2.7 (NyxilumLang/SELFHOST_ROADMAP.md): на linux-x64 і win-x64 nx = nxhost-nx - nx,
+# написаний на самій мові (ELF і PE з одного Linux-nxc, job tools); macOS - nxhost (C), поки nxc
+# не пише Mach-O (Етап 3).
 # Старий nx на C# (v1.x, з Nx IDE) і далі випускає release.yml на тегах v1.*.
 #
 # Запуск:
@@ -64,7 +67,10 @@ jobs:
         run: |
           sh tools/build_tools.sh "$PWD/../out/linux"
           sh tools/build_tools.sh "$PWD/../out/win" --pe
-          ls -la ../out/linux ../out/win
+          # сам nx (nxhost-nx) - окремо від інструментів, щоб не потрапив у tools/
+          bash nxhost-nx/build.sh "$PWD/../out/nx-linux" --elf "${{ steps.v.outputs.number }}"
+          bash nxhost-nx/build.sh "$PWD/../out/nx-win" --pe "${{ steps.v.outputs.number }}"
+          ls -la ../out/linux ../out/win ../out/nx-linux ../out/nx-win
       - uses: actions/upload-artifact@v4
         with:
           name: tools
@@ -98,17 +104,10 @@ jobs:
           name: tools
           path: tools-out
 
-      - name: Зібрати nx (nxhost)
-        working-directory: NyxilumLang/nxhost
+      - name: nx (nxhost-nx з job tools)
         run: |
-          extra=()
-          # Windows: статичний CRT (/MT) - щоб не вимагати Visual C++ Redistributable
-          [ "${{ matrix.rid }}" = win-x64 ] && extra+=(-DCMAKE_POLICY_DEFAULT_CMP0091=NEW -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded)
-          [ -n "${{ matrix.arch }}" ] && extra+=(-DCMAKE_OSX_ARCHITECTURES=${{ matrix.arch }})
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DNX_VERSION=${{ needs.tools.outputs.version }} "${extra[@]}"
-          cmake --build build --config Release
-          if [ -f build/Release/nx-next.exe ]; then echo "NXBIN=$PWD/build/Release/nx-next.exe" >> "$GITHUB_ENV"
-          else echo "NXBIN=$PWD/build/nx-next" >> "$GITHUB_ENV"; fi
+          if [ "${{ matrix.rid }}" = win-x64 ]; then echo "NXBIN=$PWD/tools-out/nx-win/nx.exe" >> "$GITHUB_ENV"
+          else chmod +x tools-out/nx-linux/nx; echo "NXBIN=$PWD/tools-out/nx-linux/nx" >> "$GITHUB_ENV"; fi
 
       - name: Архів
         run: |
