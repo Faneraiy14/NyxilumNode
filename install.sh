@@ -19,10 +19,15 @@ bin="$HOME/.local/bin"
 
 case "$(uname -s)-$(uname -m)" in
     Linux-x86_64) rid="linux-x64" ;;
+    Linux-aarch64|Linux-arm64) rid="linux-arm64" ;;
     Darwin-x86_64) rid="osx-x64" ;;
     Darwin-arm64) rid="osx-arm64" ;;
-    *) echo "Для $(uname -s) $(uname -m) готової збірки нема (є Linux x64, macOS x64/arm64)." >&2; exit 1 ;;
+    *) echo "Для $(uname -s) $(uname -m) готової збірки нема (є Linux x64/arm64, macOS x64/arm64)." >&2; exit 1 ;;
 esac
+# Linux ARM64 - лише новий nx (v2, без .NET): старого nx на C# для нього не випускали
+if [ "$rid" = linux-arm64 ] && [ "${1:-}" != "--beta" ]; then
+    echo "Для Linux ARM64 є лише новий nx: bash install.sh --beta" >&2; exit 1
+fi
 
 if [ "${1:-}" = "--beta" ]; then
     # найновіший реліз гілки 2.x, у якому Є архів для цієї платформи (API - від нових до старих)
@@ -49,7 +54,9 @@ if [ "${1:-}" = "--beta" ]; then
     mkdir -p "$tmp/new"
     tar -xzf "$tmp/nx.tar.gz" -C "$tmp/new"
     mkdir -p "$dest"
-    rm -rf "$dest/lib" "$dest/tools"
+    # nx - спершу видалити: macOS кешує підпис коду за файлом, і перезапис підписаного Mach-O на місці
+    # (cp) дає «Killed: 9» при наступному запуску; новий файл - новий inode
+    rm -rf "$dest/lib" "$dest/tools" "$dest/nx"
     cp -R "$tmp/new"/. "$dest/"
     chmod +x "$dest/nx"
     mkdir -p "$bin"

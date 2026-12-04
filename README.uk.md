@@ -58,11 +58,13 @@ check, REPL, менеджер бібліотек, компілятор у нат
 
 - Linux / macOS: `curl -fsSL https://raw.githubusercontent.com/Faneraiy14/NyxilumNode/main/install.sh | bash -s -- --beta`
   (ставиться окремо в `~/.nyx2`; повернутись — та сама команда без `--beta`).
-- Вручну: архів `nx-linux-x64.tar.gz`, `nx-win-x64.zip`, `nx-osx-arm64.tar.gz` / `nx-osx-x64.tar.gz` —
-  розпакуй і запусти `install-nx.sh` / `install-nx.ps1`.
+- Вручну: архів `nx-linux-x64.tar.gz`, `nx-linux-arm64.tar.gz`, `nx-win-x64.zip`, `nx-osx-arm64.tar.gz` / `nx-osx-x64.tar.gz` —
+  розпакуй і запусти `install-nx.sh` / `install-nx.ps1`. macOS: архів, завантажений браузером, отримує
+  позначку карантину (програми не нотаризовані) — `xattr -dr com.apple.quarantine <тека>` або команда curl вище.
 - Оновлення: `nx update-self` (бере найновіший `v2.*`, бети теж).
 - Що поки не все: на Windows є `nx check` і `nx compile-native`, а `format`/`lint`/REPL/`install` —
-  ще ні; на macOS — лише запуск програм (`nx файл.nx`).
+  ще ні; на Intel macOS (osx-x64) — лише запуск програм (`nx файл.nx`). Linux ARM64 і macOS на Apple
+  Silicon мають усе, зокрема `nx compile-native`.
 
 ## Команди
 

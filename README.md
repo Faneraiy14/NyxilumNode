@@ -58,11 +58,13 @@ v1.x because **Nx IDE and graphics (`gui*`, `surface*`, `pty*`) only exist there
 
 - Linux / macOS: `curl -fsSL https://raw.githubusercontent.com/Faneraiy14/NyxilumNode/main/install.sh | bash -s -- --beta`
   (installed separately into `~/.nyx2`; to go back, run the same command without `--beta`).
-- Manually: `nx-linux-x64.tar.gz`, `nx-win-x64.zip`, `nx-osx-arm64.tar.gz` / `nx-osx-x64.tar.gz` —
-  unpack and run `install-nx.sh` / `install-nx.ps1`.
+- Manually: `nx-linux-x64.tar.gz`, `nx-linux-arm64.tar.gz`, `nx-win-x64.zip`, `nx-osx-arm64.tar.gz` / `nx-osx-x64.tar.gz` —
+  unpack and run `install-nx.sh` / `install-nx.ps1`. macOS: an archive downloaded in a browser gets
+  a quarantine flag (the binaries are not notarized) — `xattr -dr com.apple.quarantine <folder>`, or use the curl command above.
 - Updating: `nx update-self` (picks the newest `v2.*`, betas included).
 - Not everything yet: on Windows there are `nx check` and `nx compile-native`, but not yet
-  `format`/`lint`/REPL/`install`; on macOS only running programs (`nx file.nx`).
+  `format`/`lint`/REPL/`install`; on Intel macOS (osx-x64) only running programs (`nx file.nx`).
+  Linux ARM64 and Apple Silicon macOS have everything, including `nx compile-native`.
 
 ## Commands
 

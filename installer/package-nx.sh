@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Архів НОВОГО nx (v2+, без .NET; release-v2.yml). Той самий скрипт - у CI і локально.
 #   bash installer/package-nx.sh RID NX_BINARY TOOLS_DIR NYXILUMLANG NYXILUMNODE OUT_DIR
-#     RID         linux-x64 | win-x64 | osx-arm64 | osx-x64
-#     NX_BINARY   зібраний nxhost (nx-next / nx-next.exe) - в архіві стає nx / nx.exe
+#     RID         linux-x64 | linux-arm64 | win-x64 | osx-arm64 | osx-x64
+#     NX_BINARY   зібраний nx (nxhost-nx або nxhost: nx-next / nx-next.exe) - в архіві стає nx / nx.exe
 #     TOOLS_DIR   тека з tools/build_tools.sh (порожньо - лише update-self.nx: macOS, де nxc не пише Mach-O)
 # Вихід: OUT_DIR/nx-RID.tar.gz (Windows - nx-win-x64.zip) + .sha256 і OUT_DIR/nx-RID/ (розпакований вміст).
 # Вміст: nx, tools/ (format/lint/check/REPL/install/compile-native/update-self), lib/ (стандартна

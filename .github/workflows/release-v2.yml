@@ -2,9 +2,9 @@ name: Release v2 (новий nx, без .NET)
 
 # H8 крок 12 (NyxilumLang/H8_AUDIT.md). Новий nx + інструменти, зібрані власним компілятором nxc
 # з насіння - ні dotnet publish, ні .NET на машині користувача.
-# Етап 2 крок 2.7 (NyxilumLang/SELFHOST_ROADMAP.md): на linux-x64 і win-x64 nx = nxhost-nx - nx,
-# написаний на самій мові (ELF і PE з одного Linux-nxc, job tools); macOS - nxhost (C), поки nxc
-# не пише Mach-O (Етап 3).
+# Етап 2 крок 2.7 (NyxilumLang/SELFHOST_ROADMAP.md): nx = nxhost-nx - nx, написаний на самій мові
+# (ELF, PE, ELF ARM64 і Mach-O arm64 з одного Linux-nxc, job tools; крок 3.25 - ARM64); лише osx-x64 -
+# nxhost (C), бо nxc не пише Mach-O для Intel.
 # Старий nx на C# (v1.x, з Nx IDE) і далі випускає release.yml на тегах v1.*.
 #
 # Запуск:
@@ -14,8 +14,10 @@ name: Release v2 (новий nx, без .NET)
 #     шукав би в v2 архів Nx-*.tar.gz, якого там нема.
 #   - вручну (workflow_dispatch) - «суха» збірка: те саме, але архіви лише артефактами запуску.
 #
-# Платформи: linux-x64 (усе), win-x64 (nx + nxcheck/nxc; format/lint/REPL/install на Windows -
-# коли tools/util.nx перейде на wincall), macOS arm64/x64 (лише nx: nxc не пише Mach-O).
+# Платформи: linux-x64 і linux-arm64 (усе), osx-arm64 (усе: nx = nxhost-nx у Mach-O, крок 3.25 NyxilumLang),
+# win-x64 (nx + nxcheck/nxc; format/lint/REPL/install на Windows - коли tools/util.nx перейде на wincall),
+# osx-x64 (лише nx на C: nxc не пише Mach-O для Intel).
+# Усі nx та інструменти, крім osx-x64, збирає один Linux-nxc у job tools; ARM64 - переклад x86-тексту в AArch64.
 
 on:
   push:
@@ -67,10 +69,14 @@ jobs:
         run: |
           sh tools/build_tools.sh "$PWD/../out/linux"
           sh tools/build_tools.sh "$PWD/../out/win" --pe
+          sh tools/build_tools.sh "$PWD/../out/linux-arm64" --arm64
+          sh tools/build_tools.sh "$PWD/../out/mac-arm64" --macho
           # сам nx (nxhost-nx) - окремо від інструментів, щоб не потрапив у tools/
           bash nxhost-nx/build.sh "$PWD/../out/nx-linux" --elf "${{ steps.v.outputs.number }}"
           bash nxhost-nx/build.sh "$PWD/../out/nx-win" --pe "${{ steps.v.outputs.number }}"
-          ls -la ../out/linux ../out/win ../out/nx-linux ../out/nx-win
+          bash nxhost-nx/build.sh "$PWD/../out/nx-linux-arm64" --elf-arm64 "${{ steps.v.outputs.number }}"
+          bash nxhost-nx/build.sh "$PWD/../out/nx-mac-arm64" --macho "${{ steps.v.outputs.number }}"
+          ls -la ../out/*
       - uses: actions/upload-artifact@v4
         with:
           name: tools
@@ -85,7 +91,7 @@ jobs:
           # 22.04: старіший glibc (2.35) - nx запускається і на не найновіших дистрибутивах
           - { os: ubuntu-22.04, rid: linux-x64, tools: linux }
           - { os: windows-latest, rid: win-x64, tools: win }
-          # macOS - необов'язкові (job build-mac нижче): раннери arm64 у GitHub бувають недоступні
+          # macOS і linux-arm64 - необов'язкові (job build-mac нижче): раннери arm64 у GitHub бувають недоступні
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -131,7 +137,7 @@ jobs:
           # нативна програма (системний діалект: лише оголошення, main - сама; бібліотека - lib/sys/)
           printf 'import "sys/std"\nfunc main() {\n    print("привіт, нативно")\n}\n' > n.nx
           case "${{ matrix.rid }}" in
-            linux-x64)
+            linux-x64|linux-arm64|osx-arm64)
               [ "$("$OLDPWD/$nx" check h.nx)" = OK ]
               "$OLDPWD/$nx" format h.nx > /dev/null
               "$OLDPWD/$nx" lint h.nx > /dev/null
@@ -147,7 +153,7 @@ jobs:
           name: nx-${{ matrix.rid }}
           path: dist/nx-${{ matrix.rid }}.*
 
-  # macOS: лише nx (nxc не пише Mach-O). Іде ПІСЛЯ релізу й дозавантажує свої архіви: раннер, якого
+  # macOS і linux-arm64: arm64 - nx і інструменти з job tools, osx-x64 - nx на C (nxhost). Іде ПІСЛЯ релізу й дозавантажує свої архіви: раннер, якого
   # GitHub не видав («capacity constraints»), інакше тримав би реліз у черзі до 24 год.
   build-mac:
     needs: [tools, release]
@@ -157,8 +163,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # 22.04: старіший glibc (2.35) - nx запускається і на не найновіших дистрибутивах
-          - { os: macos-latest, rid: osx-arm64, tools: '' }
+          # arm64: nx і інструменти з job tools (nxhost-nx; Mach-O і ELF ARM64), тут лише архів і перевірка
+          - { os: macos-latest, rid: osx-arm64, tools: mac-arm64 }
+          # справжній ARM64 Linux (не qemu), як job linux-arm64 у CI NyxilumLang
+          - { os: ubuntu-24.04-arm, rid: linux-arm64, tools: linux-arm64 }
           # Intel-раннер: x64 збирається й перевіряється рідно
           - { os: macos-15-intel, rid: osx-x64, tools: '' }
     runs-on: ${{ matrix.os }}
@@ -181,11 +189,17 @@ jobs:
           name: tools
           path: tools-out
 
+      - name: nx (nxhost-nx з job tools)
+        if: matrix.rid != 'osx-x64'
+        run: |
+          d=nx-mac-arm64; [ "${{ matrix.rid }}" = linux-arm64 ] && d=nx-linux-arm64
+          chmod +x tools-out/$d/nx && echo "NXBIN=$PWD/tools-out/$d/nx" >> "$GITHUB_ENV"
+
       - name: Зібрати nx (nxhost)
+        if: matrix.rid == 'osx-x64'
         working-directory: NyxilumLang/nxhost
         run: |
           extra=()
-          # Windows: статичний CRT (/MT) - щоб не вимагати Visual C++ Redistributable
           [ "${{ matrix.rid }}" = win-x64 ] && extra+=(-DCMAKE_POLICY_DEFAULT_CMP0091=NEW -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded)
           [ -n "${{ matrix.arch }}" ] && extra+=(-DCMAKE_OSX_ARCHITECTURES=${{ matrix.arch }})
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DNX_VERSION=${{ needs.tools.outputs.version }} "${extra[@]}"
@@ -215,7 +229,7 @@ jobs:
           # нативна програма (системний діалект: лише оголошення, main - сама; бібліотека - lib/sys/)
           printf 'import "sys/std"\nfunc main() {\n    print("привіт, нативно")\n}\n' > n.nx
           case "${{ matrix.rid }}" in
-            linux-x64)
+            linux-x64|linux-arm64|osx-arm64)
               [ "$("$OLDPWD/$nx" check h.nx)" = OK ]
               "$OLDPWD/$nx" format h.nx > /dev/null
               "$OLDPWD/$nx" lint h.nx > /dev/null
@@ -237,7 +251,7 @@ jobs:
         run: gh release upload "$GITHUB_REF_NAME" dist/nx-${{ matrix.rid }}.* --clobber --repo "$GITHUB_REPOSITORY"
 
   release:
-    # Linux і Windows - обов'язкові; macOS дозавантажує build-mac після цього job
+    # linux-x64 і win-x64 - обов'язкові; macOS і linux-arm64 дозавантажує build-mac після цього job
     if: github.event_name == 'push'
     needs: [tools, build]
     runs-on: ubuntu-latest
