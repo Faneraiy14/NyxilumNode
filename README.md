@@ -50,11 +50,12 @@ For `.deb`/`.pkg`, install the new package.
 
 ### New nx (v2, beta)
 
-The second generation of `nx`, rewritten without .NET: a virtual machine in C plus tools (format,
-lint, check, REPL, package manager, native compiler) written in NyxilumLang itself. Smaller
-(~1 MB archive instead of tens of MB) and faster to start. It is a **beta** for now
+The second generation of `nx`, rewritten without .NET: both `nx` itself (the VM, files, networking,
+TLS, `surface*` graphics, `pty*` terminals) and the tools (format, lint, check, REPL, package manager,
+native compiler) are written in NyxilumLang. Linux x64/ARM64, Windows x64, macOS on Apple Silicon.
+Smaller (~2 MB archive instead of tens of MB) and faster to start. It is a **beta** for now
 ([Releases](../../releases), `v2.*` versions are marked "Pre-release"); the regular release stays
-v1.x because **Nx IDE and graphics (`gui*`, `surface*`, `pty*`) only exist there for now**.
+v1.x because **Nx IDE and the `gui*` widgets only exist there for now**.
 
 - Linux / macOS: `curl -fsSL https://raw.githubusercontent.com/Faneraiy14/NyxilumNode/main/install.sh | bash -s -- --beta`
   (installed separately into `~/.nyx2`; to go back, run the same command without `--beta`).
@@ -64,7 +65,8 @@ v1.x because **Nx IDE and graphics (`gui*`, `surface*`, `pty*`) only exist there
 - Updating: `nx update-self` (picks the newest `v2.*`, betas included).
 - Not everything yet: on Windows there are `nx check` and `nx compile-native`, but not yet
   `format`/`lint`/REPL/`install`; on Intel macOS (osx-x64) only running programs (`nx file.nx`).
-  Linux ARM64 and Apple Silicon macOS have everything, including `nx compile-native`.
+  Linux ARM64 and Apple Silicon macOS have everything, including `nx compile-native` — except windows on
+  macOS: there `surface*` works only as a windowless canvas for now (`NX_HEADLESS=1`, save to PNG).
 
 ## Commands
 
