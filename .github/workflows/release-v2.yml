@@ -3,8 +3,8 @@ name: Release v2 (новий nx, без .NET)
 # H8 крок 12 (NyxilumLang/H8_AUDIT.md). Новий nx + інструменти, зібрані власним компілятором nxc
 # з насіння - ні dotnet publish, ні .NET на машині користувача.
 # Етап 2 крок 2.7 (NyxilumLang/SELFHOST_ROADMAP.md): nx = nxhost-nx - nx, написаний на самій мові
-# (ELF, PE, ELF ARM64 і Mach-O arm64 з одного Linux-nxc, job tools; крок 3.25 - ARM64); лише osx-x64 -
-# nxhost (C), бо nxc не пише Mach-O для Intel.
+# (ELF, PE, ELF ARM64, Mach-O arm64 і Mach-O x86-64 з одного Linux-nxc, job tools; крок 3.25 - ARM64,
+# Етап 4 крок 4.4 - macOS на Intel: nxc --macho --arch x64). C у релізах більше нема.
 # Старий nx на C# (v1.x, з Nx IDE) і далі випускає release.yml на тегах v1.*.
 #
 # Запуск:
@@ -16,8 +16,8 @@ name: Release v2 (новий nx, без .NET)
 #
 # Платформи: linux-x64 і linux-arm64 (усе), osx-arm64 (усе: nx = nxhost-nx у Mach-O, крок 3.25 NyxilumLang),
 # win-x64 (nx + nxcheck/nxc; format/lint/REPL/install на Windows - коли tools/util.nx перейде на wincall),
-# osx-x64 (лише nx на C: nxc не пише Mach-O для Intel).
-# Усі nx та інструменти, крім osx-x64, збирає один Linux-nxc у job tools; ARM64 - переклад x86-тексту в AArch64.
+# osx-x64 (усе: nx = nxhost-nx у Mach-O x86-64, крок 4.4 NyxilumLang).
+# Усі nx та інструменти збирає один Linux-nxc у job tools; ARM64 - переклад x86-тексту в AArch64.
 
 on:
   push:
@@ -53,7 +53,7 @@ jobs:
           INPUT_VERSION: ${{ github.event.inputs.version }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = push ]; then v="${GITHUB_REF_NAME#v}"; else v="$INPUT_VERSION"; fi
-          # лише символи версії - значення йде в cmake і в перевірку --version
+          # лише символи версії - значення йде в build.sh і в перевірку --version
           case "$v" in *[!0-9A-Za-z.-]*|'') echo "незрозуміла версія: $v"; exit 1 ;; esac
           echo "number=$v" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
@@ -71,11 +71,13 @@ jobs:
           sh tools/build_tools.sh "$PWD/../out/win" --pe
           sh tools/build_tools.sh "$PWD/../out/linux-arm64" --arm64
           sh tools/build_tools.sh "$PWD/../out/mac-arm64" --macho
+          sh tools/build_tools.sh "$PWD/../out/mac-x64" --macho-x64
           # сам nx (nxhost-nx) - окремо від інструментів, щоб не потрапив у tools/
           bash nxhost-nx/build.sh "$PWD/../out/nx-linux" --elf "${{ steps.v.outputs.number }}"
           bash nxhost-nx/build.sh "$PWD/../out/nx-win" --pe "${{ steps.v.outputs.number }}"
           bash nxhost-nx/build.sh "$PWD/../out/nx-linux-arm64" --elf-arm64 "${{ steps.v.outputs.number }}"
           bash nxhost-nx/build.sh "$PWD/../out/nx-mac-arm64" --macho "${{ steps.v.outputs.number }}"
+          bash nxhost-nx/build.sh "$PWD/../out/nx-mac-x64" --macho-x64 "${{ steps.v.outputs.number }}"
           ls -la ../out/*
       - uses: actions/upload-artifact@v4
         with:
@@ -121,14 +123,11 @@ jobs:
           mkdir -p dist
           bash NyxilumNode/installer/package-nx.sh ${{ matrix.rid }} "$NXBIN" "$t" "$PWD/NyxilumLang" "$PWD/NyxilumNode" "$PWD/dist"
 
-      # перевірка саме того, що піде в архів (osx-x64 на arm64-раннері - через Rosetta, якщо є)
+      # перевірка саме того, що піде в архів (кожен RID - на рідному раннері)
       - name: Перевірка архіву
         working-directory: dist/nx-${{ matrix.rid }}
         run: |
           nx=./nx; [ -f nx.exe ] && nx=./nx.exe
-          if [ "${{ matrix.arch }}" = x86_64 ] && ! arch -x86_64 /usr/bin/true 2>/dev/null; then
-            file "$nx"; echo "Rosetta нема - запуск x86_64 пропущено"; exit 0
-          fi
           v=$("$nx" --version | tr -d '\r'); echo "$v"
           [ "$v" = "Nx v${{ needs.tools.outputs.version }} (nyxvm)" ]
           mkdir -p /tmp/smoke && cd /tmp/smoke
@@ -137,7 +136,7 @@ jobs:
           # нативна програма (системний діалект: лише оголошення, main - сама; бібліотека - lib/sys/)
           printf 'import "sys/std"\nfunc main() {\n    print("привіт, нативно")\n}\n' > n.nx
           case "${{ matrix.rid }}" in
-            linux-x64|linux-arm64|osx-arm64)
+            linux-x64|linux-arm64|osx-arm64|osx-x64)
               [ "$("$OLDPWD/$nx" check h.nx)" = OK ]
               "$OLDPWD/$nx" format h.nx > /dev/null
               "$OLDPWD/$nx" lint h.nx > /dev/null
@@ -153,7 +152,7 @@ jobs:
           name: nx-${{ matrix.rid }}
           path: dist/nx-${{ matrix.rid }}.*
 
-  # macOS і linux-arm64: arm64 - nx і інструменти з job tools, osx-x64 - nx на C (nxhost). Іде ПІСЛЯ релізу й дозавантажує свої архіви: раннер, якого
+  # macOS і linux-arm64: nx і інструменти з job tools (усе - nxhost-nx від Linux-nxc). Іде ПІСЛЯ релізу й дозавантажує свої архіви: раннер, якого
   # GitHub не видав («capacity constraints»), інакше тримав би реліз у черзі до 24 год.
   build-mac:
     needs: [tools, release]
@@ -167,8 +166,8 @@ jobs:
           - { os: macos-latest, rid: osx-arm64, tools: mac-arm64 }
           # справжній ARM64 Linux (не qemu), як job linux-arm64 у CI NyxilumLang
           - { os: ubuntu-24.04-arm, rid: linux-arm64, tools: linux-arm64 }
-          # Intel-раннер: x64 збирається й перевіряється рідно
-          - { os: macos-15-intel, rid: osx-x64, tools: '' }
+          # Intel-раннер: Mach-O x86-64 з job tools перевіряється рідно
+          - { os: macos-15-intel, rid: osx-x64, tools: mac-x64 }
     runs-on: ${{ matrix.os }}
     continue-on-error: true
     timeout-minutes: 30
@@ -190,22 +189,9 @@ jobs:
           path: tools-out
 
       - name: nx (nxhost-nx з job tools)
-        if: matrix.rid != 'osx-x64'
         run: |
-          d=nx-mac-arm64; [ "${{ matrix.rid }}" = linux-arm64 ] && d=nx-linux-arm64
+          d=nx-mac-arm64; [ "${{ matrix.rid }}" = linux-arm64 ] && d=nx-linux-arm64; [ "${{ matrix.rid }}" = osx-x64 ] && d=nx-mac-x64
           chmod +x tools-out/$d/nx && echo "NXBIN=$PWD/tools-out/$d/nx" >> "$GITHUB_ENV"
-
-      - name: Зібрати nx (nxhost)
-        if: matrix.rid == 'osx-x64'
-        working-directory: NyxilumLang/nxhost
-        run: |
-          extra=()
-          [ "${{ matrix.rid }}" = win-x64 ] && extra+=(-DCMAKE_POLICY_DEFAULT_CMP0091=NEW -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded)
-          [ -n "${{ matrix.arch }}" ] && extra+=(-DCMAKE_OSX_ARCHITECTURES=${{ matrix.arch }})
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DNX_VERSION=${{ needs.tools.outputs.version }} "${extra[@]}"
-          cmake --build build --config Release
-          if [ -f build/Release/nx-next.exe ]; then echo "NXBIN=$PWD/build/Release/nx-next.exe" >> "$GITHUB_ENV"
-          else echo "NXBIN=$PWD/build/nx-next" >> "$GITHUB_ENV"; fi
 
       - name: Архів
         run: |
@@ -213,14 +199,11 @@ jobs:
           mkdir -p dist
           bash NyxilumNode/installer/package-nx.sh ${{ matrix.rid }} "$NXBIN" "$t" "$PWD/NyxilumLang" "$PWD/NyxilumNode" "$PWD/dist"
 
-      # перевірка саме того, що піде в архів (osx-x64 на arm64-раннері - через Rosetta, якщо є)
+      # перевірка саме того, що піде в архів (кожен RID - на рідному раннері)
       - name: Перевірка архіву
         working-directory: dist/nx-${{ matrix.rid }}
         run: |
           nx=./nx; [ -f nx.exe ] && nx=./nx.exe
-          if [ "${{ matrix.arch }}" = x86_64 ] && ! arch -x86_64 /usr/bin/true 2>/dev/null; then
-            file "$nx"; echo "Rosetta нема - запуск x86_64 пропущено"; exit 0
-          fi
           v=$("$nx" --version | tr -d '\r'); echo "$v"
           [ "$v" = "Nx v${{ needs.tools.outputs.version }} (nyxvm)" ]
           mkdir -p /tmp/smoke && cd /tmp/smoke
@@ -229,7 +212,7 @@ jobs:
           # нативна програма (системний діалект: лише оголошення, main - сама; бібліотека - lib/sys/)
           printf 'import "sys/std"\nfunc main() {\n    print("привіт, нативно")\n}\n' > n.nx
           case "${{ matrix.rid }}" in
-            linux-x64|linux-arm64|osx-arm64)
+            linux-x64|linux-arm64|osx-arm64|osx-x64)
               [ "$("$OLDPWD/$nx" check h.nx)" = OK ]
               "$OLDPWD/$nx" format h.nx > /dev/null
               "$OLDPWD/$nx" lint h.nx > /dev/null

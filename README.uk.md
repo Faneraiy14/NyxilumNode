@@ -53,7 +53,7 @@ nx --version
 Друге покоління `nx` — переписане без .NET: і сам `nx` (віртуальна машина, файли, мережа, TLS,
 графіка `surface*`, термінал `pty*`), і інструменти (format, lint, check, REPL, менеджер бібліотек,
 компілятор у нативні програми) написані на самій NyxilumLang. Linux x64/ARM64, Windows x64, macOS
-на Apple Silicon. Менший (архів ~2 МБ замість десятків), швидше стартує. Поки це **бета** (сторінка
+(Apple Silicon і Intel). Менший (архів ~2 МБ замість десятків), швидше стартує. Поки це **бета** (сторінка
 [Releases](../../releases), версії `v2.*` — «Pre-release»); звичайний реліз лишається v1.x, бо
 **Nx IDE і віджети `gui*` поки є лише там**.
 
@@ -64,8 +64,7 @@ nx --version
   позначку карантину (програми не нотаризовані) — `xattr -dr com.apple.quarantine <тека>` або команда curl вище.
 - Оновлення: `nx update-self` (бере найновіший `v2.*`, бети теж).
 - Що поки не все: на Windows є `nx check` і `nx compile-native`, а `format`/`lint`/REPL/`install` —
-  ще ні; на Intel macOS (osx-x64) — лише запуск програм (`nx файл.nx`). Linux ARM64 і macOS на Apple
-  Silicon мають усе, зокрема `nx compile-native`, — крім вікон на macOS: там `surface*` поки лише полотно
+  ще ні. Linux ARM64 і macOS (Apple Silicon і Intel) мають усе, зокрема `nx compile-native`, — крім вікон на macOS: там `surface*` поки лише полотно
   без вікна (`NX_HEADLESS=1`, збереження в PNG).
 
 ## Команди

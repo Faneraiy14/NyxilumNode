@@ -52,7 +52,7 @@ For `.deb`/`.pkg`, install the new package.
 
 The second generation of `nx`, rewritten without .NET: both `nx` itself (the VM, files, networking,
 TLS, `surface*` graphics, `pty*` terminals) and the tools (format, lint, check, REPL, package manager,
-native compiler) are written in NyxilumLang. Linux x64/ARM64, Windows x64, macOS on Apple Silicon.
+native compiler) are written in NyxilumLang. Linux x64/ARM64, Windows x64, macOS (Apple Silicon and Intel).
 Smaller (~2 MB archive instead of tens of MB) and faster to start. It is a **beta** for now
 ([Releases](../../releases), `v2.*` versions are marked "Pre-release"); the regular release stays
 v1.x because **Nx IDE and the `gui*` widgets only exist there for now**.
@@ -64,8 +64,8 @@ v1.x because **Nx IDE and the `gui*` widgets only exist there for now**.
   a quarantine flag (the binaries are not notarized) — `xattr -dr com.apple.quarantine <folder>`, or use the curl command above.
 - Updating: `nx update-self` (picks the newest `v2.*`, betas included).
 - Not everything yet: on Windows there are `nx check` and `nx compile-native`, but not yet
-  `format`/`lint`/REPL/`install`; on Intel macOS (osx-x64) only running programs (`nx file.nx`).
-  Linux ARM64 and Apple Silicon macOS have everything, including `nx compile-native` — except windows on
+  `format`/`lint`/REPL/`install`.
+  Linux ARM64 and macOS (Apple Silicon and Intel) have everything, including `nx compile-native` — except windows on
   macOS: there `surface*` works only as a windowless canvas for now (`NX_HEADLESS=1`, save to PNG).
 
 ## Commands

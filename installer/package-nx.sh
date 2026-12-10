@@ -3,7 +3,7 @@
 #   bash installer/package-nx.sh RID NX_BINARY TOOLS_DIR NYXILUMLANG NYXILUMNODE OUT_DIR
 #     RID         linux-x64 | linux-arm64 | win-x64 | osx-arm64 | osx-x64
 #     NX_BINARY   зібраний nx (nxhost-nx або nxhost: nx-next / nx-next.exe) - в архіві стає nx / nx.exe
-#     TOOLS_DIR   тека з tools/build_tools.sh (порожньо - лише update-self.nx: macOS, де nxc не пише Mach-O)
+#     TOOLS_DIR   тека з tools/build_tools.sh (порожньо - лише update-self.nx; зараз інструменти мають усі RID)
 # Вихід: OUT_DIR/nx-RID.tar.gz (Windows - nx-win-x64.zip) + .sha256 і OUT_DIR/nx-RID/ (розпакований вміст).
 # Вміст: nx, tools/ (format/lint/check/REPL/install/compile-native/update-self), lib/ (стандартна
 # бібліотека .nx), install-nx.sh|ps1, README, GUIDE, LICENSE. Nx IDE тут нема (вона на C#-nx, v1.x).
