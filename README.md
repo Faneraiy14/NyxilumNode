@@ -6,6 +6,8 @@ Runs programs written in **NyxilumLang** (`.nx` files). The equivalent
 of `node.js`, but for NyxilumLang: a ready-made binary, an installer, a
 library manager — no need to install .NET.
 
+Part of [Nyxilum](https://github.com/Faneraiy14/portfolio/blob/main/NYXILUM.md), my personal software brand.
+
 The language's own source code lives in a separate repository:
 [github.com/Faneraiy14/NyxilumLang](https://github.com/Faneraiy14/NyxilumLang).
 
@@ -27,7 +29,7 @@ sudo apt install ./Nx-linux-x64.deb
 ```
 
 **Any Linux or macOS** — one command, no sudo (everything goes to `~/.nyx`, an "Nx IDE"
-shortcut in the menu and on the desktop):
+shortcut in the menu and on the desktop; Linux ARM64 only has the new nx, see below):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Faneraiy14/NyxilumNode/main/install.sh | bash

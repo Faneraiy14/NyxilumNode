@@ -6,6 +6,8 @@
 `node.js`, тільки для NyxilumLang: готовий бінарник, встановлення, менеджер
 бібліотек — .NET встановлювати не треба.
 
+Частина [Nyxilum](https://github.com/Faneraiy14/portfolio/blob/main/NYXILUM.uk.md) — мого особистого бренду програм.
+
 Вихідний код самої мови — окремий репозиторій:
 [github.com/Faneraiy14/NyxilumLang](https://github.com/Faneraiy14/NyxilumLang).
 
@@ -27,7 +29,7 @@ sudo apt install ./Nx-linux-x64.deb
 ```
 
 **Будь-який Linux або macOS** — однією командою, без sudo (усе в `~/.nyx`, ярлик «Nx IDE»
-у меню й на робочому столі):
+у меню й на робочому столі; для Linux ARM64 є лише новий nx, див. нижче):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Faneraiy14/NyxilumNode/main/install.sh | bash
