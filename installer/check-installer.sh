@@ -31,6 +31,27 @@ win-x64)
     [ ! -e "$app/lib/zalyshok.nx" ] || { echo "стара lib/ не прибрана"; exit 1; }
     ls "$(cygpath "$APPDATA")/Microsoft/Windows/Start Menu/Programs/Nyx/"
     MSYS2_ARG_CONV_EXCL='*' reg query 'HKCU\Environment' /v Path | grep -qi 'Programs\\Nyx' || { echo "нема в PATH"; exit 1; }
+    setup() { MSYS2_ARG_CONV_EXCL='*' "$f" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER "$@"; }
+    # видалення повертається одразу, а працює ще якусь мить
+    remove() {
+        MSYS2_ARG_CONV_EXCL='*' "$1/unins000.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
+        for _ in $(seq 60); do [ -e "$1/nx.exe" ] || [ -e "$1/unins000.exe" ] || return 0; sleep 1; done
+        echo "не видалилось: $1"; ls "$1"; exit 1
+    }
+    remove "$app"
+    [ ! -e "$app/lib" ] && [ ! -e "$app/tools" ] && [ ! -e "$app/ide" ] || { echo "після видалення щось лишилось"; ls -R "$app" | head; exit 1; }
+    if MSYS2_ARG_CONV_EXCL='*' reg query 'HKCU\Environment' /v Path | grep -qi 'Programs\\Nyx'; then echo "після видалення лишилось у PATH"; exit 1; fi
+    # тека людини, де вже є свої lib і tools: чуже лишається після встановлення, оновлення й видалення
+    for d in dev Nyx; do
+        own="C:/nxcheck/$d"; mkdir -p "$own/lib" "$own/tools"; echo моє > "$own/lib/mine.txt"; echo моє > "$own/tools/mine.txt"
+        kept() { [ -f "$own/lib/mine.txt" ] && [ -f "$own/tools/mine.txt" ] || { echo "$own: чужі файли стерто ($1)"; exit 1; }; }
+        setup "/DIR=C:\\nxcheck\\$d"; check "$own/nx.exe" "$own"; kept встановлення
+        setup "/DIR=C:\\nxcheck\\$d"; check "$own/nx.exe" "$own"; kept оновлення
+        remove "$own"; kept видалення
+        say "чужі lib і tools у $own - цілі"
+    done
+    # і знову звичайно - далі перевіряється вікно IDE
+    setup; check "$app/nx.exe" "$app"
     ;;
 linux-*)
     if [ "$rid" = linux-x64 ]; then

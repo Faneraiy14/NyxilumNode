@@ -45,7 +45,7 @@ bin_dir="$HOME/.local/bin"
 mkdir -p "$bin_dir"
 
 wrapper="$bin_dir/nx"
-if [ "$script_dir" = "$(cd "$bin_dir" && pwd)" ]; then
+if [ "$script_dir" -ef "$bin_dir" ]; then
     echo "nx уже лежить у $bin_dir - нічого робити не треба."
     exit 0
 fi

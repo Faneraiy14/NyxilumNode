@@ -76,8 +76,9 @@ Type: filesandordirs; Name: "{app}\tools"; Check: FoldersAreOurs
 Type: filesandordirs; Name: "{app}\ide"; Check: FoldersAreOurs
 
 [Code]
-// Людина може вписати власну теку, де вже є свої lib чи tools (D:\dev): такі не стирати - ні зараз, ні при видаленні
-// nx. Наші - якщо їх ще нема або поруч стоїть попередня версія. Рахується один раз, ДО копіювання файлів.
+// Людина може вписати власну теку, де вже є свої lib чи tools (D:\dev): такі не стирати - ні зараз, ні під час
+// наступного оновлення, ні при видаленні nx. Стираємо лише в теці з назвою Nyx (типова), якщо там ще порожньо або
+// стоїть попередня версія, і якщо її не записано як чужу. Рахується один раз, ДО копіювання файлів.
 var
   OurFolders: Boolean;
 
@@ -88,9 +89,18 @@ begin
   if CurStep = ssInstall then
   begin
     App := ExpandConstant('{app}');
-    OurFolders := (FileExists(App + '\nx.exe') and FileExists(App + '\ide\src\ide.nx')) or
-      not (DirExists(App + '\lib') or DirExists(App + '\tools') or DirExists(App + '\ide'));
+    OurFolders := (CompareText(ExtractFileName(App), 'Nyx') = 0) and
+      (CompareText(GetPreviousData('ForeignDir', ''), App) <> 0) and
+      ((FileExists(App + '\nx.exe') and FileExists(App + '\ide\src\ide.nx')) or
+       not (DirExists(App + '\lib') or DirExists(App + '\tools') or DirExists(App + '\ide')));
   end;
+end;
+
+// пам'ятається до наступного встановлення: після першого в теці вже лежать nx.exe та ide, і чужа виглядала б нашою
+procedure RegisterPreviousData(PreviousDataKey: Integer);
+begin
+  if not OurFolders then
+    SetPreviousData(PreviousDataKey, 'ForeignDir', ExpandConstant('{app}'));
 end;
 
 function FoldersAreOurs: Boolean;
