@@ -21,15 +21,15 @@
 `nx` у терміналі, видалення — через «Програми». Якщо Windows покаже «Windows захистила ваш
 ПК», то інсталятор просто не підписаний платним сертифікатом: «Докладніше» → «Виконати все одно».
 
-**Ubuntu / Debian** — скачай **`Nx-linux-x64.deb`** і відкрий подвійним кліком («Встановити»),
+**Ubuntu / Debian** (x64; для ARM64 — `Nx-linux-arm64.deb`) — скачай **`Nx-linux-x64.deb`** і відкрий подвійним кліком («Встановити»),
 або:
 
 ```bash
 sudo apt install ./Nx-linux-x64.deb
 ```
 
-**Будь-який Linux або macOS** — однією командою, без sudo (усе в `~/.nyx`, ярлик «Nx IDE»
-у меню й на робочому столі; для Linux ARM64 є лише новий nx, див. нижче):
+**Будь-який Linux або macOS** — однією командою, без sudo (усе в `~/.nyx`; на Linux — ще й ярлик
+«Nx IDE» у меню й на робочому столі, на macOS IDE відкриває команда `nx ide`):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Faneraiy14/NyxilumNode/main/install.sh | bash
@@ -38,7 +38,7 @@ curl -fsSL https://raw.githubusercontent.com/Faneraiy14/NyxilumNode/main/install
 **macOS** — ще є пакет `Nx-osx-arm64.pkg` (Apple M1/M2/…) / `Nx-osx-x64.pkg` (Intel): він не
 підписаний, тож відкривай правою кнопкою → «Відкрити».
 
-**Вручну** — архів `.zip` / `.tar.gz` з тієї ж сторінки: розпакуй і запусти `install-nx.ps1`
+**Вручну** — архів `nx-….zip` / `nx-….tar.gz` з тієї ж сторінки: розпакуй і запусти `install-nx.ps1`
 (Windows) або `bash install-nx.sh` (Linux/Mac).
 
 Перевірка (будь-яка платформа, у **новому** терміналі):
@@ -50,24 +50,32 @@ nx --version
 **Оновлення:** `nx update-self` (або `nx update-self --check`, щоб лише перевірити).
 Для `.deb`/`.pkg` став новий пакет.
 
-### Новий nx (v2, бета)
+Якщо стоїть стара версія 1.x, її `nx update-self` на 2.x не перейде: постав один раз інсталятором або
+командою вище, далі оновлюється саме.
 
-Друге покоління `nx` — переписане без .NET: і сам `nx` (віртуальна машина, файли, мережа, TLS,
-графіка `surface*`, термінал `pty*`), і інструменти (format, lint, check, REPL, менеджер бібліотек,
-компілятор у нативні програми) написані на самій NyxilumLang. Linux x64/ARM64, Windows x64, macOS
-(Apple Silicon і Intel). Менший (архів ~2 МБ замість десятків), швидше стартує. Поки це **бета** (сторінка
-[Releases](../../releases), версії `v2.*` — «Pre-release»); звичайний реліз лишається v1.x, бо
-**Nx IDE і віджети `gui*` поки є лише там**.
+**macOS і архів з браузера:** система позначає завантажене карантином (програми не нотаризовані) —
+`xattr -dr com.apple.quarantine <тека>` або став командою `curl` вище, з нею цього нема.
 
-- Linux / macOS: `curl -fsSL https://raw.githubusercontent.com/Faneraiy14/NyxilumNode/main/install.sh | bash -s -- --beta`
-  (ставиться окремо в `~/.nyx2`; повернутись — та сама команда без `--beta`).
-- Вручну: архів `nx-linux-x64.tar.gz`, `nx-linux-arm64.tar.gz`, `nx-win-x64.zip`, `nx-osx-arm64.tar.gz` / `nx-osx-x64.tar.gz` —
-  розпакуй і запусти `install-nx.sh` / `install-nx.ps1`. macOS: архів, завантажений браузером, отримує
-  позначку карантину (програми не нотаризовані) — `xattr -dr com.apple.quarantine <тека>` або команда curl вище.
-- Оновлення: `nx update-self` (бере найновіший `v2.*`, бети теж).
-- Що поки не все: на Windows є `nx check` і `nx compile-native`, а `format`/`lint`/REPL/`install` —
-  ще ні. Linux ARM64 і macOS (Apple Silicon і Intel) мають усе, зокрема `nx compile-native`, — крім вікон на macOS: там `surface*` поки лише полотно
-  без вікна (`NX_HEADLESS=1`, збереження в PNG).
+### Що всередині 2.x
+
+`nx` 2.x переписано без .NET: і сам `nx` (віртуальна машина, файли, мережа, TLS, графіка `surface*`,
+термінал `pty*`), і інструменти, і Nx IDE написані на самій NyxilumLang. Гарячі місця скрипта `nx`
+сам перекладає в машинний код (`NX_FAST=0` — вимкнути).
+
+- Є для Linux x64 і ARM64, Windows x64, macOS (Apple Silicon і Intel); завантаження — кілька мегабайтів.
+- На macOS поки нема: глобальних гарячих клавіш, перетягування файлів, системного буфера обміну, кольорових
+  емодзі, вікон без рамки, сповіщень і трею з `lib/`.
+- **Лише в 1.x** лишились віджети `gui*`, старе полотно `createCanvas`/`drawRect`… і `notify`. На 2.x вікна
+  малюють через `surface*`, а сповіщення — модулем `lib/notify`. Потрібна стара версія — вона стане поруч,
+  командою `nx1` (Linux x64 і macOS):
+
+  ```bash
+  curl -fsSL https://raw.githubusercontent.com/Faneraiy14/NyxilumNode/main/install.sh | bash -s -- --v1
+  ```
+
+  Для Windows — інсталятор на сторінці [v1.10.5](../../releases/tag/v1.10.5) (ставиться замість 2.x).
+- Спробувати ще не випущене (бети) — та сама команда з `--beta`: стане окремо, у `~/.nyx2`, командою `nx2`;
+  звичайна `nx` не зміниться.
 
 ## Команди
 
@@ -75,6 +83,7 @@ nx --version
 |---|---|
 | `nx файл.nx` | запустити файл |
 | `nx ide` / `nx ide тека` | **Nx IDE** — середовище з блоками (як Scratch) і кодом, уроками й прикладами |
+| `nx learn` | курс мови в терміналі: завдання з перевіркою й підказками |
 | `nx` | REPL — виконання рядок за рядком, `exit()` для виходу |
 | `nx install owner/repo` | встановити бібліотеку з публічного GitHub-репозиторію |
 | `nx install` | встановити все з `nx.json` у поточній папці |
@@ -93,7 +102,7 @@ nx ide
 ```
 
 або ярлик **«Nx IDE»**. Відкриється [Nx IDE](https://github.com/Faneraiy14/NyxilumIDE) —
-середовище, написане на самій NyxilumLang, однакове на Linux і Windows:
+середовище, написане на самій NyxilumLang, однакове на Linux, Windows і macOS:
 
 - **Блоки** (як Scratch): герой на сцені, малювання, списки, свої блоки; «Відкрити як код» і
   назад — «Відкрити як блоки».

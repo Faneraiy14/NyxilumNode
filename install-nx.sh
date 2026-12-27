@@ -45,6 +45,12 @@ bin_dir="$HOME/.local/bin"
 mkdir -p "$bin_dir"
 
 wrapper="$bin_dir/nx"
+if [ "$script_dir" -ef "$bin_dir" ]; then
+    echo "nx уже лежить у $bin_dir - нічого робити не треба."
+    exit 0
+fi
+# nx тут може бути посиланням на встановлений nx (install.sh) - запис пішов би крізь нього в сам бінарник
+rm -f "$wrapper"
 cat > "$wrapper" <<EOF
 #!/usr/bin/env bash
 exec "$exe" "\$@"
@@ -67,7 +73,7 @@ add_to_rc "$HOME/.bashrc"
 add_to_rc "$HOME/.zshrc"
 
 echo ""
-echo "Готово."
+echo "Готово. Цю теку не видаляй - nx запускається звідси: $script_dir"
 echo "Відкрий НОВИЙ термінал (або виконай 'source ~/.bashrc' чи 'source ~/.zshrc') і спробуй:"
 echo ""
 echo "    nx --version"

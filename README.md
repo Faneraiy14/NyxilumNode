@@ -21,15 +21,15 @@ current user). You get an **"Nx IDE"** shortcut on the desktop and in the Start 
 command in the terminal, and uninstall via "Apps". If Windows shows "Windows protected your PC",
 the installer just isn't signed with a paid certificate: "More info" → "Run anyway".
 
-**Ubuntu / Debian** — download **`Nx-linux-x64.deb`** and open it with a double click
+**Ubuntu / Debian** (x64; for ARM64, `Nx-linux-arm64.deb`) — download **`Nx-linux-x64.deb`** and open it with a double click
 ("Install"), or:
 
 ```bash
 sudo apt install ./Nx-linux-x64.deb
 ```
 
-**Any Linux or macOS** — one command, no sudo (everything goes to `~/.nyx`, an "Nx IDE"
-shortcut in the menu and on the desktop; Linux ARM64 only has the new nx, see below):
+**Any Linux or macOS** — one command, no sudo (everything goes to `~/.nyx`; on Linux you also get an
+"Nx IDE" shortcut in the menu and on the desktop, on macOS the IDE opens with `nx ide`):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Faneraiy14/NyxilumNode/main/install.sh | bash
@@ -38,7 +38,7 @@ curl -fsSL https://raw.githubusercontent.com/Faneraiy14/NyxilumNode/main/install
 **macOS** — there is also a package, `Nx-osx-arm64.pkg` (Apple M1/M2/…) / `Nx-osx-x64.pkg`
 (Intel): it isn't signed, so open it with right click → "Open".
 
-**Manually** — the `.zip` / `.tar.gz` archive from the same page: unpack it and run
+**Manually** — the `nx-….zip` / `nx-….tar.gz` archive from the same page: unpack it and run
 `install-nx.ps1` (Windows) or `bash install-nx.sh` (Linux/Mac).
 
 Check (any platform, in a **new** terminal):
@@ -50,25 +50,32 @@ nx --version
 **Updating:** `nx update-self` (or `nx update-self --check` to only check).
 For `.deb`/`.pkg`, install the new package.
 
-### New nx (v2, beta)
+If you have an old 1.x version, its `nx update-self` won't move to 2.x: install once with the installer or
+the command above, and it updates itself from then on.
 
-The second generation of `nx`, rewritten without .NET: both `nx` itself (the VM, files, networking,
-TLS, `surface*` graphics, `pty*` terminals) and the tools (format, lint, check, REPL, package manager,
-native compiler) are written in NyxilumLang. Linux x64/ARM64, Windows x64, macOS (Apple Silicon and Intel).
-Smaller (~2 MB archive instead of tens of MB) and faster to start. It is a **beta** for now
-([Releases](../../releases), `v2.*` versions are marked "Pre-release"); the regular release stays
-v1.x because **Nx IDE and the `gui*` widgets only exist there for now**.
+**macOS and archives from a browser:** the system puts them in quarantine (the binaries are not notarized) —
+`xattr -dr com.apple.quarantine <folder>`, or install with the `curl` command above, which avoids it.
 
-- Linux / macOS: `curl -fsSL https://raw.githubusercontent.com/Faneraiy14/NyxilumNode/main/install.sh | bash -s -- --beta`
-  (installed separately into `~/.nyx2`; to go back, run the same command without `--beta`).
-- Manually: `nx-linux-x64.tar.gz`, `nx-linux-arm64.tar.gz`, `nx-win-x64.zip`, `nx-osx-arm64.tar.gz` / `nx-osx-x64.tar.gz` —
-  unpack and run `install-nx.sh` / `install-nx.ps1`. macOS: an archive downloaded in a browser gets
-  a quarantine flag (the binaries are not notarized) — `xattr -dr com.apple.quarantine <folder>`, or use the curl command above.
-- Updating: `nx update-self` (picks the newest `v2.*`, betas included).
-- Not everything yet: on Windows there are `nx check` and `nx compile-native`, but not yet
-  `format`/`lint`/REPL/`install`.
-  Linux ARM64 and macOS (Apple Silicon and Intel) have everything, including `nx compile-native` — except windows on
-  macOS: there `surface*` works only as a windowless canvas for now (`NX_HEADLESS=1`, save to PNG).
+### What's inside 2.x
+
+`nx` 2.x is rewritten without .NET: `nx` itself (the VM, files, networking, TLS, `surface*` graphics, `pty*`
+terminals), the tools and Nx IDE are all written in NyxilumLang. `nx` turns the hot parts of a script into
+machine code by itself (`NX_FAST=0` turns that off).
+
+- Linux x64 and ARM64, Windows x64, macOS (Apple Silicon and Intel); the download is a few megabytes.
+- Not on macOS yet: global hotkeys, drag and drop, the system clipboard, colour emoji, frameless windows,
+  notifications and tray from `lib/`.
+- **Only in 1.x:** the `gui*` widgets, the old `createCanvas`/`drawRect`… canvas and `notify`. On 2.x windows are
+  drawn with `surface*`, and notifications come from the `lib/notify` module. If you need the old version, it
+  installs next to the new one as `nx1` (Linux x64 and macOS):
+
+  ```bash
+  curl -fsSL https://raw.githubusercontent.com/Faneraiy14/NyxilumNode/main/install.sh | bash -s -- --v1
+  ```
+
+  On Windows, use the installer from the [v1.10.5](../../releases/tag/v1.10.5) page (it replaces 2.x).
+- To try what isn't released yet (betas), use the same command with `--beta`: it goes to `~/.nyx2`, separately, as
+  `nx2`; the regular `nx` stays as it is.
 
 ## Commands
 
@@ -76,6 +83,7 @@ v1.x because **Nx IDE and the `gui*` widgets only exist there for now**.
 |---|---|
 | `nx file.nx` | run a file |
 | `nx ide` / `nx ide folder` | **Nx IDE** — a blocks (Scratch-like) + code environment with lessons and examples |
+| `nx learn` | a language course in the terminal: tasks with checks and hints (in Ukrainian) |
 | `nx` | REPL — executes line by line, `exit()` to quit |
 | `nx install owner/repo` | install a library from a public GitHub repository |
 | `nx install` | install everything listed in the current folder's `nx.json` |
@@ -94,7 +102,7 @@ nx ide
 ```
 
 or the **"Nx IDE"** shortcut. It opens [Nx IDE](https://github.com/Faneraiy14/NyxilumIDE) —
-an environment written in NyxilumLang itself, the same on Linux and Windows:
+an environment written in NyxilumLang itself, the same on Linux, Windows and macOS:
 
 - **Blocks** (like Scratch): a hero on the stage, drawing, lists, your own blocks; "Open as code"
   and back — "Open as blocks".
