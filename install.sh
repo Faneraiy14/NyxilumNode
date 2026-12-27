@@ -8,10 +8,13 @@
 # (або nx update-self). Старий nx 1.x (на C#), що стояв у ~/.nyx, замінюється.
 #
 # З прапорцем (… | bash -s -- --beta):
-#   --beta  найновіший випуск разом із бетами - окремо, у ~/.nyx2
+#   --beta  найновіший випуск разом із бетами - окремо, у ~/.nyx2, команда nx2
 #   --v1    останній nx на C# (1.10.5: віджети gui* і createCanvas) - окремо, у ~/.nyx1, команда nx1
+#
+# Усе - у main, виклик - останнім рядком: якщо завантаження самого скрипта обірветься, не виконається нічого.
 set -euo pipefail
 
+main() {
 repo="Faneraiy14/NyxilumNode"
 v1_tag="v1.10.5"
 bin="$HOME/.local/bin"
@@ -80,7 +83,7 @@ if [ -z "$url" ]; then
     want='v2\.[0-9]*\.[0-9]*'
     [ "$mode" = "--beta" ] && want='v2\.[^"]*'
     tags=$(curl -fsSL "https://api.github.com/repos/$repo/releases?per_page=50" \
-        | sed -n 's/.*"tag_name": *"\('"$want"'\)".*/\1/p')
+        | sed -n 's/.*"tag_name": *"\('"$want"'\)".*/\1/p') || tags=""
     for t in $tags; do
         u="https://github.com/$repo/releases/download/$t/nx-$rid.tar.gz"
         if have "$u.sha256"; then url="$u"; break; fi
@@ -88,8 +91,8 @@ if [ -z "$url" ]; then
 fi
 [ -n "$url" ] || { echo "Не знайдено випуску nx з архівом для $rid (або GitHub зараз не відповідає)." >&2; exit 1; }
 
-dest="$HOME/.nyx"
-[ "$mode" = "--beta" ] && dest="$HOME/.nyx2"
+dest="$HOME/.nyx"; cmd=nx
+if [ "$mode" = "--beta" ]; then dest="$HOME/.nyx2"; cmd=nx2; fi
 echo "Завантажую $url ..."
 curl -fL --progress-bar "$url" -o "$tmp/nx.tar.gz"
 curl -fsSL "$url.sha256" -o "$tmp/nx.sha256"
@@ -110,7 +113,13 @@ mkdir -p "$dest"
 rm -rf "$dest/lib" "$dest/tools" "$dest/ide" "$dest/Nx" "$dest/nx"
 cp -R "$tmp/new"/. "$dest/"
 mkdir -p "$bin"
-ln -sf "$dest/nx" "$bin/nx"
+ln -sf "$dest/nx" "$bin/$cmd"
+if [ "$cmd" = nx2 ]; then
+    echo
+    echo "Готово: $ver у $dest. Звичайна команда nx і ярлик не змінились."
+    path_hint "Команда nx2 уже доступна. Nx IDE: nx2 ide. Оновлення: nx2 update-self." nx2
+    exit 0
+fi
 
 if [ "$(uname -s)" = "Linux" ] && [ -f "$dest/ide/src/ide.nx" ]; then
     apps="$HOME/.local/share/applications"
@@ -136,3 +145,6 @@ fi
 echo
 echo "Готово: $ver у $dest"
 path_hint "Команда nx уже доступна. Nx IDE: nx ide. Оновлення: nx update-self." nx
+}
+
+main "$@"

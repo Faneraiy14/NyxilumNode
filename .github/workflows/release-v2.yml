@@ -214,7 +214,7 @@ jobs:
           name: nx-${{ matrix.rid }}
           path: |
             dist/nx-${{ matrix.rid }}.*
-            dist/Nx-*
+            dist/Nx-*.*
 
   # macOS і linux-arm64: nx і інструменти з job tools (усе - nxhost-nx від Linux-nxc). Іде ПІСЛЯ релізу й дозавантажує свої архіви: раннер, якого
   # GitHub не видав («capacity constraints»), інакше тримав би реліз у черзі до 24 год.
@@ -323,16 +323,16 @@ jobs:
           name: nx-${{ matrix.rid }}
           path: |
             dist/nx-${{ matrix.rid }}.*
-            dist/Nx-*
+            dist/Nx-*.*
       - name: Дозавантажити в реліз
         if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$GITHUB_REF_NAME" dist/nx-${{ matrix.rid }}.* dist/Nx-* --clobber --repo "$GITHUB_REPOSITORY"
+        run: gh release upload "$GITHUB_REF_NAME" dist/nx-${{ matrix.rid }}.* dist/Nx-*.* --clobber --repo "$GITHUB_REPOSITORY"
 
   release:
-    # linux-x64 і win-x64 - обов'язкові; macOS і linux-arm64 дозавантажує build-mac після цього job
-    if: github.event_name == 'push'
+    # linux-x64 і win-x64 - обов'язкові; macOS і linux-arm64 дозавантажує build-mac після цього job.
+    # Суха збірка - той самий job, лише без останнього кроку: вміст dist/ перевіряється і тут
     needs: [tools, build]
     runs-on: ubuntu-latest
     steps:
@@ -342,12 +342,19 @@ jobs:
           pattern: nx-*
           path: dist
           merge-multiple: true
+      # усі шість на місці й жодної теки: upload-artifact на Windows не розрізняє регістру (Nx-* - це й тека nx-win-x64/), а gh на теці падає
+      - name: Файли випуску
+        run: |
+          ls -la dist
+          want="Nx-linux-x64.deb Nx-win-x64-setup.exe nx-linux-x64.tar.gz nx-linux-x64.tar.gz.sha256 nx-win-x64.zip nx-win-x64.zip.sha256"
+          for f in $want; do [ -f "dist/$f" ] || { echo "нема $f"; exit 1; }; done
+          for f in dist/*; do [ -f "$f" ] || { echo "$f - не файл"; exit 1; }; done
       - name: Опублікувати
+        if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="${GITHUB_REF_NAME}"
-          ls -la dist
           pre=""; case "$tag" in *-*) pre="--prerelease" ;; esac
           notes="release-notes/$tag.md"
           if [ -f "$notes" ]; then nflag=(--notes-file "$notes"); else nflag=(--generate-notes); fi

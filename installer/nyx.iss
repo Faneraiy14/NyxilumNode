@@ -46,9 +46,9 @@ Name: "addtopath"; Description: "Команда nx у терміналі (дод
 
 [InstallDelete]
 ; поверх старішої версії (і 1.x): бібліотека, інструменти й IDE - цілком нові, без файлів, яких уже нема
-Type: filesandordirs; Name: "{app}\lib"
-Type: filesandordirs; Name: "{app}\tools"
-Type: filesandordirs; Name: "{app}\ide"
+Type: filesandordirs; Name: "{app}\lib"; Check: FoldersAreOurs
+Type: filesandordirs; Name: "{app}\tools"; Check: FoldersAreOurs
+Type: filesandordirs; Name: "{app}\ide"; Check: FoldersAreOurs
 
 [Files]
 Source: "{#SrcDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -71,11 +71,33 @@ Filename: "{app}\nx.exe"; Parameters: "ide"; WorkingDir: "{userdocs}"; Descripti
 Type: files; Name: "{app}\nx.exe.old"
 Type: files; Name: "{app}\nx.exe.old2"
 Type: filesandordirs; Name: "{app}\.nx-update"
-Type: filesandordirs; Name: "{app}\lib"
-Type: filesandordirs; Name: "{app}\tools"
-Type: filesandordirs; Name: "{app}\ide"
+Type: filesandordirs; Name: "{app}\lib"; Check: FoldersAreOurs
+Type: filesandordirs; Name: "{app}\tools"; Check: FoldersAreOurs
+Type: filesandordirs; Name: "{app}\ide"; Check: FoldersAreOurs
 
 [Code]
+// Людина може вписати власну теку, де вже є свої lib чи tools (D:\dev): такі не стирати - ні зараз, ні при видаленні
+// nx. Наші - якщо їх ще нема або поруч стоїть попередня версія. Рахується один раз, ДО копіювання файлів.
+var
+  OurFolders: Boolean;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  App: string;
+begin
+  if CurStep = ssInstall then
+  begin
+    App := ExpandConstant('{app}');
+    OurFolders := (FileExists(App + '\nx.exe') and FileExists(App + '\ide\src\ide.nx')) or
+      not (DirExists(App + '\lib') or DirExists(App + '\tools') or DirExists(App + '\ide'));
+  end;
+end;
+
+function FoldersAreOurs: Boolean;
+begin
+  Result := OurFolders;
+end;
+
 function NeedsAddPath(Dir: string): Boolean;
 var
   Path: string;

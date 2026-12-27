@@ -28,8 +28,8 @@ the installer just isn't signed with a paid certificate: "More info" → "Run an
 sudo apt install ./Nx-linux-x64.deb
 ```
 
-**Any Linux or macOS** — one command, no sudo (everything goes to `~/.nyx`, an "Nx IDE"
-shortcut in the menu and on the desktop):
+**Any Linux or macOS** — one command, no sudo (everything goes to `~/.nyx`; on Linux you also get an
+"Nx IDE" shortcut in the menu and on the desktop, on macOS the IDE opens with `nx ide`):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Faneraiy14/NyxilumNode/main/install.sh | bash
@@ -74,7 +74,8 @@ machine code by itself (`NX_FAST=0` turns that off).
   ```
 
   On Windows, use the installer from the [v1.10.5](../../releases/tag/v1.10.5) page (it replaces 2.x).
-- To try what isn't released yet (betas), use the same command with `--beta`: it goes to `~/.nyx2`, separately.
+- To try what isn't released yet (betas), use the same command with `--beta`: it goes to `~/.nyx2`, separately, as
+  `nx2`; the regular `nx` stays as it is.
 
 ## Commands
 
