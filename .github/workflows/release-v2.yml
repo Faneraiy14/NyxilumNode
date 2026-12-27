@@ -5,13 +5,13 @@ name: Release v2 (новий nx, без .NET)
 # Етап 2 крок 2.7 (NyxilumLang/SELFHOST_ROADMAP.md): nx = nxhost-nx - nx, написаний на самій мові
 # (ELF, PE, ELF ARM64, Mach-O arm64 і Mach-O x86-64 з одного Linux-nxc, job tools; крок 3.25 - ARM64,
 # Етап 4 крок 4.4 - macOS на Intel: nxc --macho --arch x64). C у релізах більше нема.
-# Старий nx на C# (v1.x, з Nx IDE) і далі випускає release.yml на тегах v1.*.
+# Старий nx на C# (v1.x) - release.yml на тегах v1.*.
 #
 # Запуск:
-#   - тег v2.* (напр. v2.0.0-beta) - реліз; тег з «-» = prerelease. Latest не стає ніколи:
-#     рішення 30.11.2026 (NyxilumLang .arch/decisions.txt) - Latest лишається v1.10.5 з Nx IDE,
-#     поки нема свого GUI на новому nx; інакше старий `nx update-self` (бере releases/latest)
-#     шукав би в v2 архів Nx-*.tar.gz, якого там нема.
+#   - тег v2.* - реліз; тег з «-» (v2.2.0-beta) = prerelease. Latest сам не стає: архіви macOS і
+#     linux-arm64 приходять пізніше (job build-mac), а install.sh і посилання README дивляться на
+#     releases/latest. Коли всі файли на місці: gh release edit ТЕГ --latest (27.12.2026, з v2.3.0).
+#     Nx 1.x `update-self` на v2 не перейде («нема Nx-….tar.gz») - лише install.sh або інсталятор.
 #   - вручну (workflow_dispatch) - «суха» збірка: те саме, але архіви лише артефактами запуску.
 #
 # Платформи: linux-x64 і linux-arm64 (усе), osx-arm64 (усе: nx = nxhost-nx у Mach-O, крок 3.25 NyxilumLang),
@@ -46,6 +46,7 @@ jobs:
     outputs:
       version: ${{ steps.v.outputs.number }}
       lang_sha: ${{ steps.sha.outputs.sha }}
+      ide_sha: ${{ steps.idesha.outputs.sha }}
     steps:
       - name: Версія
         id: v
@@ -64,6 +65,12 @@ jobs:
       - name: Коміт NyxilumLang (усі job-и беруть саме його)
         id: sha
         run: echo "sha=$(git -C NyxilumLang rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Коміт NyxilumIDE (Nx IDE - тека ide/ в архіві; теж один на всі job-и)
+        id: idesha
+        run: |
+          sha=$(git ls-remote https://github.com/Faneraiy14/NyxilumIDE refs/heads/main | cut -f1)
+          [ -n "$sha" ] || exit 1
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
       - name: nxc з насіння + інструменти
         working-directory: NyxilumLang
         run: |
@@ -107,6 +114,11 @@ jobs:
           repository: Faneraiy14/NyxilumLang
           ref: ${{ needs.tools.outputs.lang_sha }}
           path: NyxilumLang
+      - uses: actions/checkout@v4
+        with:
+          repository: Faneraiy14/NyxilumIDE
+          ref: ${{ needs.tools.outputs.ide_sha }}
+          path: NyxilumIDE
       - uses: actions/download-artifact@v4
         with:
           name: tools
@@ -118,10 +130,12 @@ jobs:
           else chmod +x tools-out/nx-linux/nx; echo "NXBIN=$PWD/tools-out/nx-linux/nx" >> "$GITHUB_ENV"; fi
 
       - name: Архів
+        env:
+          NX_PACKAGE_VERSION: ${{ needs.tools.outputs.version }}
         run: |
           t=""; [ -n "${{ matrix.tools }}" ] && t="$PWD/tools-out/${{ matrix.tools }}"
           mkdir -p dist
-          bash NyxilumNode/installer/package-nx.sh ${{ matrix.rid }} "$NXBIN" "$t" "$PWD/NyxilumLang" "$PWD/NyxilumNode" "$PWD/dist"
+          bash NyxilumNode/installer/package-nx.sh ${{ matrix.rid }} "$NXBIN" "$t" "$PWD/NyxilumLang" "$PWD/NyxilumNode" "$PWD/dist" "$PWD/NyxilumIDE"
 
       # перевірка саме того, що піде в архів (кожен RID - на рідному раннері)
       - name: Перевірка архіву
@@ -147,12 +161,55 @@ jobs:
               "$OLDPWD/$nx" lint h.nx > /dev/null
               "$OLDPWD/$nx" compile-native n.nx -o n.exe && [ "$(./n.exe | tr -d '\r')" = "привіт, нативно" ] ;;
           esac
+          "$OLDPWD/$nx" ide --help | grep -q 'nx ide'
           echo "архів ${{ matrix.rid }} - OK"
+      - name: Тести Nx IDE на цій збірці
+        run: bash NyxilumNode/installer/check-ide.sh dist/nx-${{ matrix.rid }} NyxilumIDE
+
+      # майстер, як у Node.js: для поточного користувача, ярлик «Nx IDE», nx у PATH, видалення через «Програми»
+      - name: Інсталятор (Windows, Inno Setup)
+        if: matrix.rid == 'win-x64'
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup --no-progress -y | Out-Null }
+          & $iscc "/DMyVersion=${{ needs.tools.outputs.version }}" "/DSrcDir=$PWD\dist\nx-win-x64" "/O$PWD\dist" NyxilumNode\installer\nyx.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC: код $LASTEXITCODE" }
+      - name: Інсталятор (Linux, .deb)
+        if: matrix.rid == 'linux-x64'
+        run: bash NyxilumNode/installer/build-deb.sh dist/nx-linux-x64 "${{ needs.tools.outputs.version }}" dist/Nx-linux-x64.deb
+      - name: Перевірка інсталятора (поверх 1.10.5)
+        run: |
+          f=dist/Nx-linux-x64.deb; [ "${{ matrix.rid }}" = win-x64 ] && f=dist/Nx-win-x64-setup.exe
+          bash NyxilumNode/installer/check-installer.sh ${{ matrix.rid }} "${{ needs.tools.outputs.version }}" "$f"
+      # справжнє вікно встановленої IDE: чи відкрилось, і знімок екрана в артефакти
+      - name: Вікно Nx IDE (Windows)
+        if: matrix.rid == 'win-x64'
+        shell: pwsh
+        run: |
+          $app = "$env:LOCALAPPDATA\Programs\Nyx"
+          $p = Start-Process "$app\nx.exe" -ArgumentList 'ide', "$env:TEMP\nxprog" -WindowStyle Minimized -PassThru
+          Start-Sleep 12
+          if ($p.HasExited) { throw "Nx IDE закрилась сама: код $($p.ExitCode)" }
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          New-Item -ItemType Directory -Force shots | Out-Null
+          $bmp.Save("$PWD\shots\win.png")
+          Stop-Process -Id $p.Id
+      - uses: actions/upload-artifact@v4
+        if: matrix.rid == 'win-x64'
+        with:
+          name: shots-win
+          path: shots
 
       - uses: actions/upload-artifact@v4
         with:
           name: nx-${{ matrix.rid }}
-          path: dist/nx-${{ matrix.rid }}.*
+          path: |
+            dist/nx-${{ matrix.rid }}.*
+            dist/Nx-*
 
   # macOS і linux-arm64: nx і інструменти з job tools (усе - nxhost-nx від Linux-nxc). Іде ПІСЛЯ релізу й дозавантажує свої архіви: раннер, якого
   # GitHub не видав («capacity constraints»), інакше тримав би реліз у черзі до 24 год.
@@ -185,6 +242,11 @@ jobs:
           repository: Faneraiy14/NyxilumLang
           ref: ${{ needs.tools.outputs.lang_sha }}
           path: NyxilumLang
+      - uses: actions/checkout@v4
+        with:
+          repository: Faneraiy14/NyxilumIDE
+          ref: ${{ needs.tools.outputs.ide_sha }}
+          path: NyxilumIDE
       - uses: actions/download-artifact@v4
         with:
           name: tools
@@ -196,10 +258,12 @@ jobs:
           chmod +x tools-out/$d/nx && echo "NXBIN=$PWD/tools-out/$d/nx" >> "$GITHUB_ENV"
 
       - name: Архів
+        env:
+          NX_PACKAGE_VERSION: ${{ needs.tools.outputs.version }}
         run: |
           t=""; [ -n "${{ matrix.tools }}" ] && t="$PWD/tools-out/${{ matrix.tools }}"
           mkdir -p dist
-          bash NyxilumNode/installer/package-nx.sh ${{ matrix.rid }} "$NXBIN" "$t" "$PWD/NyxilumLang" "$PWD/NyxilumNode" "$PWD/dist"
+          bash NyxilumNode/installer/package-nx.sh ${{ matrix.rid }} "$NXBIN" "$t" "$PWD/NyxilumLang" "$PWD/NyxilumNode" "$PWD/dist" "$PWD/NyxilumIDE"
 
       # перевірка саме того, що піде в архів (кожен RID - на рідному раннері)
       - name: Перевірка архіву
@@ -225,17 +289,41 @@ jobs:
               "$OLDPWD/$nx" lint h.nx > /dev/null
               "$OLDPWD/$nx" compile-native n.nx -o n.exe && [ "$(./n.exe | tr -d '\r')" = "привіт, нативно" ] ;;
           esac
+          "$OLDPWD/$nx" ide --help | grep -q 'nx ide'
           echo "архів ${{ matrix.rid }} - OK"
+      - name: Тести Nx IDE на цій збірці
+        run: bash NyxilumNode/installer/check-ide.sh dist/nx-${{ matrix.rid }} NyxilumIDE
+
+      - name: Інсталятор (.pkg або .deb)
+        run: |
+          v="${{ needs.tools.outputs.version }}"
+          if [ "${{ matrix.rid }}" = linux-arm64 ]; then f=dist/Nx-linux-arm64.deb; bash NyxilumNode/installer/build-deb.sh dist/nx-linux-arm64 "$v" "$f" arm64
+          else f=dist/Nx-${{ matrix.rid }}.pkg; bash NyxilumNode/installer/build-pkg.sh dist/nx-${{ matrix.rid }} "$v" "$f"; fi
+          bash NyxilumNode/installer/check-installer.sh ${{ matrix.rid }} "$v" "$f"
+      - name: Вікно Nx IDE (macOS)
+        if: startsWith(matrix.rid, 'osx-')
+        run: |
+          mkdir -p shots; /usr/local/bin/nx ide "$TMPDIR/nxprog" > shots/log.txt 2>&1 & p=$!
+          sleep 12; screencapture -x shots/${{ matrix.rid }}.png || true
+          kill -0 $p || { echo "Nx IDE закрилась сама"; cat shots/log.txt; exit 1; }
+          kill $p; cat shots/log.txt
+      - uses: actions/upload-artifact@v4
+        if: startsWith(matrix.rid, 'osx-')
+        with:
+          name: shots-${{ matrix.rid }}
+          path: shots
 
       - uses: actions/upload-artifact@v4
         with:
           name: nx-${{ matrix.rid }}
-          path: dist/nx-${{ matrix.rid }}.*
+          path: |
+            dist/nx-${{ matrix.rid }}.*
+            dist/Nx-*
       - name: Дозавантажити в реліз
         if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$GITHUB_REF_NAME" dist/nx-${{ matrix.rid }}.* --clobber --repo "$GITHUB_REPOSITORY"
+        run: gh release upload "$GITHUB_REF_NAME" dist/nx-${{ matrix.rid }}.* dist/Nx-* --clobber --repo "$GITHUB_REPOSITORY"
 
   release:
     # linux-x64 і win-x64 - обов'язкові; macOS і linux-arm64 дозавантажує build-mac після цього job

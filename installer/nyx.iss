@@ -1,6 +1,6 @@
 ﻿; Інсталятор NyxilumLang (nx + Nx IDE) для Windows - Inno Setup 6.
-; Збирається в release.yml:
-;   iscc /DMyVersion=1.10.3 /DSrcDir=<publish-out> /O<куди> installer\nyx.iss
+; Збирається в release-v2.yml з тієї ж теки, що й архів (package-nx.sh):
+;   iscc /DMyVersion=2.3.0 /DSrcDir=<dist\nx-win-x64> /O<куди> installer\nyx.iss
 ; Ставиться для поточного користувача (%LOCALAPPDATA%\Programs\Nyx) - адмін не
 ; потрібен, і `nx update-self` потім може оновлювати файли сам.
 
@@ -44,25 +44,36 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "Ярлик «Nx IDE» на робочому столі"; GroupDescription: "Ярлики:"
 Name: "addtopath"; Description: "Команда nx у терміналі (додати в PATH)"; GroupDescription: "Термінал:"
 
+[InstallDelete]
+; поверх старішої версії (і 1.x): бібліотека, інструменти й IDE - цілком нові, без файлів, яких уже нема
+Type: filesandordirs; Name: "{app}\lib"
+Type: filesandordirs; Name: "{app}\tools"
+Type: filesandordirs; Name: "{app}\ide"
+
 [Files]
 Source: "{#SrcDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 ; nx - консольна програма: ярлик запускає її згорнутою, щоб чорне вікно
 ; консолі не висіло поверх IDE
-Name: "{group}\Nx IDE"; Filename: "{app}\Nx.exe"; Parameters: "ide"; WorkingDir: "{userdocs}"; IconFilename: "{app}\ide\assets\icon.ico"; Flags: runminimized
+Name: "{group}\Nx IDE"; Filename: "{app}\nx.exe"; Parameters: "ide"; WorkingDir: "{userdocs}"; IconFilename: "{app}\ide\assets\icon.ico"; Flags: runminimized
 Name: "{group}\Видалити NyxilumLang"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\Nx IDE"; Filename: "{app}\Nx.exe"; Parameters: "ide"; WorkingDir: "{userdocs}"; IconFilename: "{app}\ide\assets\icon.ico"; Flags: runminimized; Tasks: desktopicon
+Name: "{autodesktop}\Nx IDE"; Filename: "{app}\nx.exe"; Parameters: "ide"; WorkingDir: "{userdocs}"; IconFilename: "{app}\ide\assets\icon.ico"; Flags: runminimized; Tasks: desktopicon
 
 [Registry]
 Root: HKCU; Subkey: "Environment"; ValueType: expandsz; ValueName: "Path"; ValueData: "{olddata};{app}"; Tasks: addtopath; Check: NeedsAddPath(ExpandConstant('{app}'))
 
 [Run]
-Filename: "{app}\Nx.exe"; Parameters: "ide"; WorkingDir: "{userdocs}"; Description: "Запустити Nx IDE"; Flags: postinstall nowait skipifsilent runminimized
+Filename: "{app}\nx.exe"; Parameters: "ide"; WorkingDir: "{userdocs}"; Description: "Запустити Nx IDE"; Flags: postinstall nowait skipifsilent runminimized
 
 [UninstallDelete]
-; залишок nx update-self
-Type: files; Name: "{app}\Nx.exe.old"
+; те, що поклав nx update-self уже після встановлення
+Type: files; Name: "{app}\nx.exe.old"
+Type: files; Name: "{app}\nx.exe.old2"
+Type: filesandordirs; Name: "{app}\.nx-update"
+Type: filesandordirs; Name: "{app}\lib"
+Type: filesandordirs; Name: "{app}\tools"
+Type: filesandordirs; Name: "{app}\ide"
 
 [Code]
 function NeedsAddPath(Dir: string): Boolean;
