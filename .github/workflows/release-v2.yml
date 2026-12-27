@@ -187,22 +187,13 @@ jobs:
         run: |
           f=dist/Nx-linux-x64.deb; [ "${{ matrix.rid }}" = win-x64 ] && f=dist/Nx-win-x64-setup.exe
           bash NyxilumNode/installer/check-installer.sh ${{ matrix.rid }} "${{ needs.tools.outputs.version }}" "$f"
-      # справжнє вікно встановленої IDE: чи відкрилось, і знімок екрана в артефакти
+      # справжнє вікно встановленої IDE, запущене як з ярлика: чи відкрилось (і не згорнутим), знімок екрана - в артефакти
       - name: Вікно Nx IDE (Windows)
         if: matrix.rid == 'win-x64'
         shell: pwsh
         run: |
-          $app = "$env:LOCALAPPDATA\Programs\Nyx"
-          $p = Start-Process "$app\nx.exe" -ArgumentList 'ide', "$env:TEMP\nxprog" -WindowStyle Minimized -PassThru
-          Start-Sleep 12
-          if ($p.HasExited) { throw "Nx IDE закрилась сама: код $($p.ExitCode)" }
-          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
-          [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
           New-Item -ItemType Directory -Force shots | Out-Null
-          $bmp.Save("$PWD\shots\win.png")
-          Stop-Process -Id $p.Id
+          ./NyxilumLang/tests/window/minimized.ps1 -Exe "$env:LOCALAPPDATA\Programs\Nyx\nx.exe" -Arguments 'ide', "$env:TEMP\nxprog" -Shot "$PWD\shots\win.png"
       - uses: actions/upload-artifact@v4
         if: matrix.rid == 'win-x64'
         with:
