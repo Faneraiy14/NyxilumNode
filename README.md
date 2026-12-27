@@ -65,8 +65,9 @@ v1.x because **Nx IDE and the `gui*` widgets only exist there for now**.
   unpack and run `install-nx.sh` / `install-nx.ps1`. macOS: an archive downloaded in a browser gets
   a quarantine flag (the binaries are not notarized) — `xattr -dr com.apple.quarantine <folder>`, or use the curl command above.
 - Updating: `nx update-self` (picks the newest `v2.*`, betas included).
-- All five platforms have everything: running scripts, the REPL, `format`, `lint`, `check`, `install`, `learn` (a course in
-  the terminal), `compile-native`, windows (X11, Win32, AppKit). `nx` turns the hot parts of a script into machine code by
+- On all five platforms: running scripts, the REPL, `format`, `lint`, `check`, `install`, `learn` (a course in the terminal),
+  `compile-native`, windows (X11, Win32, AppKit). Not on macOS yet: global hotkeys, drag and drop, the system clipboard,
+  colour emoji, frameless windows, notifications and tray from `lib/`. `nx` turns the hot parts of a script into machine code by
   itself (`NX_FAST=0` turns that off).
 
 ## Commands
