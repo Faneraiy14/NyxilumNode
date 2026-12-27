@@ -65,9 +65,9 @@ nx --version
   розпакуй і запусти `install-nx.sh` / `install-nx.ps1`. macOS: архів, завантажений браузером, отримує
   позначку карантину (програми не нотаризовані) — `xattr -dr com.apple.quarantine <тека>` або команда curl вище.
 - Оновлення: `nx update-self` (бере найновіший `v2.*`, бети теж).
-- Що поки не все: на Windows є `nx check` і `nx compile-native`, а `format`/`lint`/REPL/`install` —
-  ще ні. Linux ARM64 і macOS (Apple Silicon і Intel) мають усе, зокрема `nx compile-native`, — крім вікон на macOS: там `surface*` поки лише полотно
-  без вікна (`NX_HEADLESS=1`, збереження в PNG).
+- На всіх п'яти платформах є все: запуск, REPL, `format`, `lint`, `check`, `install`, `learn` (курс у терміналі),
+  `compile-native`, вікна (X11, Win32, AppKit). Гарячі місця скрипта `nx` сам перекладає в машинний код
+  (`NX_FAST=0` — вимкнути).
 
 ## Команди
 

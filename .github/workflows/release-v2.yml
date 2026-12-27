@@ -15,7 +15,7 @@ name: Release v2 (новий nx, без .NET)
 #   - вручну (workflow_dispatch) - «суха» збірка: те саме, але архіви лише артефактами запуску.
 #
 # Платформи: linux-x64 і linux-arm64 (усе), osx-arm64 (усе: nx = nxhost-nx у Mach-O, крок 3.25 NyxilumLang),
-# win-x64 (nx + nxcheck/nxc; format/lint/REPL/install на Windows - коли tools/util.nx перейде на wincall),
+# win-x64 (усе: format/lint/REPL/install - відтоді, як «спроба» в tools/util.nx працює без fork),
 # osx-x64 (усе: nx = nxhost-nx у Mach-O x86-64, крок 4.4 NyxilumLang).
 # Усі nx та інструменти збирає один Linux-nxc у job tools; ARM64 - переклад x86-тексту в AArch64.
 
@@ -143,6 +143,8 @@ jobs:
               "$OLDPWD/$nx" compile-native n.nx -o n && [ "$(./n)" = "привіт, нативно" ] ;;
             win-x64)
               [ "$("$OLDPWD/$nx" check h.nx | tr -d '\r')" = OK ]
+              "$OLDPWD/$nx" format h.nx > /dev/null
+              "$OLDPWD/$nx" lint h.nx > /dev/null
               "$OLDPWD/$nx" compile-native n.nx -o n.exe && [ "$(./n.exe | tr -d '\r')" = "привіт, нативно" ] ;;
           esac
           echo "архів ${{ matrix.rid }} - OK"
@@ -219,6 +221,8 @@ jobs:
               "$OLDPWD/$nx" compile-native n.nx -o n && [ "$(./n)" = "привіт, нативно" ] ;;
             win-x64)
               [ "$("$OLDPWD/$nx" check h.nx | tr -d '\r')" = OK ]
+              "$OLDPWD/$nx" format h.nx > /dev/null
+              "$OLDPWD/$nx" lint h.nx > /dev/null
               "$OLDPWD/$nx" compile-native n.nx -o n.exe && [ "$(./n.exe | tr -d '\r')" = "привіт, нативно" ] ;;
           esac
           echo "архів ${{ matrix.rid }} - OK"

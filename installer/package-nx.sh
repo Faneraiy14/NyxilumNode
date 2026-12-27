@@ -18,7 +18,8 @@ if [ -n "$tools" ]; then cp -R "$tools"/. "$dir/tools/"; fi
 if [ -z "$win" ]; then find "$dir/tools" -maxdepth 1 -type f ! -name '*.nx' -exec chmod +x {} +; fi
 cp "$lang/tools/update-self.nx" "$dir/tools/"
 cp -R "$lang/lib" "$dir/lib"
-cp "$node/README.md" "$node/README.uk.md" "$node/GUIDE.md" "$node/GUIDE.uk.md" "$node/LICENSE" "$dir/"
+# довідник - із самої мови: той, що в NyxilumNode, описує звичайний реліз v1.x
+cp "$node/README.md" "$node/README.uk.md" "$lang/GUIDE.md" "$lang/GUIDE.uk.md" "$node/LICENSE" "$dir/"
 if [ -n "$win" ]; then cp "$node/install-nx.ps1" "$dir/"; else cp "$node/install-nx.sh" "$dir/"; chmod +x "$dir/install-nx.sh"; fi
 if [ -n "$win" ]; then
     # zip без зовнішніх програм: на windows-latest є pwsh (Compress-Archive), локально - python3/zip
