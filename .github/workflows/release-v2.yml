@@ -31,6 +31,9 @@ on:
       lang_ref:
         description: 'Гілка/тег/коміт NyxilumLang'
         default: 'main'
+      ide_ref:
+        description: 'Гілка NyxilumIDE (для тегу - завжди main)'
+        default: 'main'
 
 permissions:
   contents: write
@@ -67,9 +70,11 @@ jobs:
         run: echo "sha=$(git -C NyxilumLang rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - name: Коміт NyxilumIDE (Nx IDE - тека ide/ в архіві; теж один на всі job-и)
         id: idesha
+        env:
+          IDE_REF: ${{ github.event_name == 'push' && 'main' || github.event.inputs.ide_ref || 'main' }}
         run: |
-          sha=$(git ls-remote https://github.com/Faneraiy14/NyxilumIDE refs/heads/main | cut -f1)
-          [ -n "$sha" ] || exit 1
+          sha=$(git ls-remote https://github.com/Faneraiy14/NyxilumIDE "refs/heads/$IDE_REF" | cut -f1)
+          [ -n "$sha" ] || { echo "нема гілки NyxilumIDE: $IDE_REF"; exit 1; }
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
       - name: nxc з насіння + інструменти
         working-directory: NyxilumLang
