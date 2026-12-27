@@ -1,0 +1,18 @@
+func esc(s) { return replace(replace(replace(s, fromCharCode(27), "<E>"), fromCharCode(7), "<B>"), "\r", "<R>") }
+func main() {
+    var env = newMap()
+    mapSet(env, "PROMPT", "$e]0;nx-ready;$P$B$T$e\\$P$G")
+    var o = newMap()
+    mapSet(o, "env", env)
+    var h = ptyStart("cmd.exe", ["/d"], o)
+    var t0 = timeMs()
+    var sent = 0
+    while (timeMs() - t0 < 7000) {
+        var s = ptyRead(h)
+        if (s != "") { print("+" + toString(timeMs() - t0) + ": " + esc(s)) }
+        if (sent == 0 && timeMs() - t0 > 1500) { ptyWrite(h, "ping -n 3 127.0.0.1 >nul\r"); sent = 1 }
+        if (sent == 1 && timeMs() - t0 > 5500) { ptyWrite(h, "echo hi\r"); sent = 2 }
+        sleep(10)
+    }
+    ptyKill(h)
+}
