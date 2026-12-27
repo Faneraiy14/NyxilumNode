@@ -1,0 +1,25 @@
+# Тимчасова проба для claude/win-probe: лише тест терміналу Nx IDE на справжній Windows (не для main).
+name: win-probe
+on:
+  push:
+    branches: [claude/win-probe]
+jobs:
+  probe:
+    runs-on: windows-latest
+    permissions: { contents: read, actions: read }
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: node }
+      - uses: actions/checkout@v4
+        with: { repository: Faneraiy14/NyxilumIDE, ref: claude/nx2, path: ide }
+      - uses: actions/checkout@v4
+        with: { repository: Faneraiy14/NyxilumLang, ref: claude/nx-ide, path: lang }
+      - uses: actions/download-artifact@v4
+        with: { name: tools, path: tools-out, run-id: 52081402494, github-token: "${{ github.token }}" }
+      - name: проба
+        run: |
+          cp -R lang/lib tools-out/nx-win/lib
+          export NX="$PWD/tools-out/nx-win/nx.exe" NX_HEADLESS=1
+          cp node/probe/*.nx ide/tests/
+          bash node/probe/run.sh

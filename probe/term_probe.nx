@@ -1,0 +1,57 @@
+// Що саме приходить від псевдоконсолі при першому й другому запуску cmd
+import "helpers.nx"
+import "../src/ide.nx" { ideInit, ideStep, ideShutdown, app, termText }
+
+func esc(s) { return replace(replace(replace(s, fromCharCode(27), "<E>"), fromCharCode(7), "<B>"), "\r", "<R>") }
+
+func watch(name, ms) {
+    var t0 = timeMs()
+    var last = ""
+    while (timeMs() - t0 < ms) {
+        ideStep(20)
+        var t = app.term
+        var now = "ready " + toString(t.ready) + " integ " + toString(t.integrated) + " run " + toString(t.running) + " pty " + toString(t.pty != null) + " len " + toString(len(termText(t)))
+        if (now != last) { print(name + " +" + toString(timeMs() - t0) + ": " + now) }
+        last = now
+    }
+}
+
+func main() {
+    var dir = scriptArgs()[0]
+    outDir = scriptArgs()[1]
+    presetConfig("advanced", false, false, false)
+    makeDir(dir)
+    // сирий вивід
+    for i in 0..2 {
+        var h = ptyStart("cmd.exe", ["/d"])
+        var t0 = timeMs()
+        var all = ""
+        while (timeMs() - t0 < 4500) {
+            var s = ptyRead(h)
+            if (s != "") { print("сире " + toString(i) + " +" + toString(timeMs() - t0) + ": " + esc(s)) }
+            if (contains(s, fromCharCode(27) + "[c")) { ptyWrite(h, fromCharCode(27) + "[?62;22c") }
+            sleep(10)
+        }
+        ptyWrite(h, "exit\r")
+        t0 = timeMs()
+        while (timeMs() - t0 < 3000 && ptyIsRunning(h)) {
+            var s2 = ptyRead(h)
+            if (s2 != "") { print("кінець +" + toString(timeMs() - t0) + ": " + esc(s2)) }
+            sleep(10)
+        }
+        print("завершився за " + toString(timeMs() - t0))
+    }
+    ideInit(dir)
+    key("`", true, false)
+    watch("перший", 5000)
+    typeText("exit")
+    key("Enter", false, false)
+    watch("exit", 3000)
+    key("Enter", false, false)
+    watch("другий", 6000)
+    typeText("echo again")
+    key("Enter", false, false)
+    watch("echo", 3000)
+    print(termText(app.term))
+    ideShutdown()
+}
