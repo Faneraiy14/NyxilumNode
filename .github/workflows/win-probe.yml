@@ -1,25 +1,45 @@
-# Тимчасова проба для claude/win-probe: лише тест терміналу Nx IDE на справжній Windows (не для main).
+# Тимчасова проба для claude/win-probe (не для main): вікно nx.exe, запущеного згорнутим.
 name: win-probe
 on:
   push:
     branches: [claude/win-probe]
+permissions: { contents: read, actions: read }
 jobs:
-  probe:
-    runs-on: windows-latest
-    permissions: { contents: read, actions: read }
-    defaults: { run: { shell: bash } }
+  build:
+    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with: { path: node }
-      - uses: actions/checkout@v4
-        with: { repository: Faneraiy14/NyxilumIDE, ref: claude/nx2, path: ide }
       - uses: actions/checkout@v4
         with: { repository: Faneraiy14/NyxilumLang, ref: claude/nx-ide, path: lang }
       - uses: actions/download-artifact@v4
-        with: { name: tools, path: tools-out, run-id: 52081402494, github-token: "${{ github.token }}" }
-      - name: проба
+        with: { name: tools, path: t, run-id: 52082588380, github-token: "${{ github.token }}" }
+      - run: |
+          chmod +x t/linux/nxc
+          cd lang && NXC="$PWD/../t/linux/nxc" bash nxhost-nx/build.sh "$PWD/../new" --pe 2.3.0
+      - uses: actions/upload-artifact@v4
+        with: { name: newnx, path: new }
+  probe:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { repository: Faneraiy14/NyxilumLang, ref: claude/nx-ide, path: lang }
+      - uses: actions/checkout@v4
+        with: { repository: Faneraiy14/NyxilumIDE, ref: claude/nx2, path: ide }
+      - uses: actions/download-artifact@v4
+        with: { name: tools, path: t, run-id: 52082588380, github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: newnx, path: new }
+      - name: старий
+        shell: pwsh
+        continue-on-error: true
+        run: ./lang/tests/window/minimized.ps1 -Exe "$PWD\t\nx-win\nx.exe" -Arguments "$PWD\lang\tests\window\minimized.nx"
+      - name: новий
+        shell: pwsh
         run: |
-          cp -R lang/lib tools-out/nx-win/lib
-          export NX="$PWD/tools-out/nx-win/nx.exe" NX_HEADLESS=1
-          cp node/probe/*.nx ide/tests/
-          bash node/probe/run.sh
+          ./lang/tests/window/minimized.ps1 -Exe "$PWD\new\nx.exe" -Arguments "$PWD\lang\tests\window\minimized.nx"
+          $env:NX_IDE_HOME = "$PWD\ide"
+          Copy-Item -Recurse lang\lib new\lib
+          New-Item -ItemType Directory -Force shots | Out-Null
+          ./lang/tests/window/minimized.ps1 -Exe "$PWD\new\nx.exe" -Arguments 'ide', "$env:TEMP\nxprog" -Shot "$PWD\shots\win.png"
+      - uses: actions/upload-artifact@v4
+        with: { name: shots, path: shots }
